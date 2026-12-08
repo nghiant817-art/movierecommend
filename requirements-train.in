@@ -1,0 +1,5 @@
+-r requirements-app.in
+tensorflow==2.21.0
+tf-keras==2.21.0
+tensorflow-recommenders==0.7.7
+pytest==9.2.0

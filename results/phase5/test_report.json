@@ -1,0 +1,208 @@
+{
+  "status": "PASS",
+  "evaluation_split": "test",
+  "test_opened_at_utc": "2026-11-18T10:24:55.753264+00:00",
+  "test_sha256": "dec087a50c73e3db1194df7325c5c8e2563a580b27e6158aa55eef9cee14e7bb",
+  "test_used_for_tuning": false,
+  "metadata": {
+    "fit_split": "train+validation",
+    "fit_rows": 95285,
+    "evaluation_split": "test",
+    "locked_config_sha256": "3c541497c63b8fd9fda5aefc3e91f2164d7434d835d3460a99031aa1e7577fe2",
+    "fit_sha256": "9567c78347e6d45d202cbab17691bb00d0420a27c54d124d79345de38d834ef6",
+    "model_sha256": {
+      "baselines.npz": "502fc3393c359ab702be05d8cbddd522bbd6382eecfedfba6b886f220022e7c8",
+      "item_cf.npz": "398241b7e463c693cfe13ee0766bc475d637474214f5c2a24accc0c55765831a",
+      "mf.npz": "77af62f93229463ca52dc00e53e536dc331abd8bb4e5a62ab8c023b8f06dfdcf"
+    },
+    "refit_completed_at_utc": "2026-11-18T10:24:55.445056+00:00",
+    "fit_seconds": {
+      "baseline_combined": 0.07176379999145865,
+      "Item-CF": 0.7572445000114385,
+      "MF": 7.243349900003523
+    },
+    "tf_numpy_max_abs_error": 4.76837158203125e-07,
+    "save_load_parity": "PASS all models atol=1e-12",
+    "cpu_only": true,
+    "threads_intra_inter": [
+      2,
+      2
+    ],
+    "platform": "Windows-10-10.0.26200-SP0",
+    "tensorflow_version": "2.21.0"
+  },
+  "locked_parameters": {
+    "locked_at_utc": "2026-11-18T10:24:26.280459+00:00",
+    "test_metrics_seen_before_lock": false,
+    "seed": 42,
+    "relevance_threshold": 4,
+    "k_values": [
+      5,
+      10,
+      20
+    ],
+    "catalog": "all refit items minus train+validation history",
+    "baseline": {
+      "regularization": 10.0,
+      "iterations": 20,
+      "threshold": 4
+    },
+    "cf": {
+      "neighbors": 40,
+      "shrinkage": 10,
+      "min_common": 3
+    },
+    "mf": {
+      "dimension": 32,
+      "l2": 0.01,
+      "best_epoch": 13,
+      "learning_rate": 0.001,
+      "batch_size": 1024,
+      "optimizer": "Adam",
+      "regularization": "mean_square_all_embedding_and_bias_parameters"
+    },
+    "selection": "validation recall@10; tie-break warm RMSE",
+    "refit": "from scratch on train+validation; MF fixed best_epoch, no early stopping",
+    "sources_sha256": {
+      "configs/default.json": "87eff573f9f74d8c800587562136058d055982dddc90f4a1b3d4c1110c934aba",
+      "data/processed/train.csv": "a19a2c64dd7aa2fd79437d4f16f9fc7c9abcd7db94abf4bf88476092af44adb4",
+      "data/processed/validation.csv": "4a9dc6a4cc03711ee82d00041e1b304fb70bc2f0a699ede9b51e2691543b6c50",
+      "data/processed/split_manifest.csv": "57d3c7ae0feedcf96ea63dc10b92547ddb28731b9e0da3e04f1b26ca8355f318",
+      "models/baselines_train/metadata.json": "d3c129db4cac73f86f4826c503869c1024a2a51e4ff4d6a55383c6ee95432acb",
+      "models/item_cf_train/metadata.json": "cf35a07e2abb7dd31f0d7b9a22d5e5ae2a6086f320f452c6dfd7d702f25d7275",
+      "models/mf_train/metadata.json": "8bb08eb87c4d06ffd6da1746bcf6f1ed852cb4ae4f064a72cf15ca65cc561db2",
+      "src/models/baselines.py": "84a45532aab15774208e307812a06cadb8533b82cc6956ce602a5f10ab654c6c",
+      "src/models/item_cf.py": "f03ce98d594b0e5ec9a4beee330b19d9447c11cc52c8901c2f1a2f7557810819",
+      "src/models/mf.py": "1ce2b89e54f1d4a9f0ebb466f27c131ac0f95d85d8933066ec85cb6fbc9e5dc0",
+      "src/models/mf_training.py": "dec29bb9f037979b50bffaed73fca6ba07c8b6a12f01dd833ebf14602afe9121",
+      "src/evaluation.py": "b346cd31df6e27f67c54cdc991696565b9b588399e02bb1c5beaa745f369ec50",
+      "scripts/evaluate_final.py": "414d444b630ed1ae5ac8de979b6796e962f320f19226f5803f829924c8d54b2f"
+    }
+  },
+  "cohort": {
+    "heldout_users": 943,
+    "ranking_users": 809,
+    "excluded": {
+      "unknown_user": 0,
+      "too_few_candidates": 0,
+      "no_eligible_positive": 134
+    },
+    "catalog_size": 1671,
+    "warm_user_positive_pairs": 2497,
+    "eligible_positive_pairs": 2490,
+    "rating_interactions": 4715,
+    "warm_rating_interactions": 4704,
+    "unknown_user_only": 0,
+    "unknown_item_only": 11,
+    "both_unknown": 0
+  },
+  "metrics": [
+    {
+      "model": "Popularity",
+      "rmse_warm": null,
+      "rmse_warm_unclipped": null,
+      "rmse_all_with_fallback": null,
+      "fallback_rate": null,
+      "ranking_users": 809,
+      "latency_p50_ms": 0.23259999579750001,
+      "latency_p95_ms": 0.3220999904442577,
+      "precision@5": 0.032385661310259585,
+      "recall@5": 0.04967037494849609,
+      "precision@10": 0.025834363411619286,
+      "recall@10": 0.07744128553770087,
+      "precision@20": 0.021384425216316442,
+      "recall@20": 0.1330655129789864
+    },
+    {
+      "model": "Bias-only",
+      "rmse_warm": 1.0286282147279011,
+      "rmse_warm_unclipped": 1.028711491216542,
+      "rmse_all_with_fallback": 1.0292549096685149,
+      "fallback_rate": 0.0023329798515376457,
+      "ranking_users": 809,
+      "latency_p50_ms": 1.5066000050865114,
+      "latency_p95_ms": 2.5391200208105142,
+      "precision@5": 0.013597033374536464,
+      "recall@5": 0.02062216728471364,
+      "precision@10": 0.014833127317676144,
+      "recall@10": 0.04573547589616811,
+      "precision@20": 0.014338689740420272,
+      "recall@20": 0.088421920065925
+    },
+    {
+      "model": "Item-CF",
+      "rmse_warm": 1.046625164724544,
+      "rmse_warm_unclipped": 1.0483088295442953,
+      "rmse_all_with_fallback": 1.0471994880183995,
+      "fallback_rate": 0.05662778366914104,
+      "ranking_users": 809,
+      "latency_p50_ms": 0.9611999848857522,
+      "latency_p95_ms": 1.9487799901980882,
+      "supported_rating_interactions": 4448,
+      "precision@5": 0.006180469715698394,
+      "recall@5": 0.008487845076225792,
+      "precision@10": 0.006922126081582201,
+      "recall@10": 0.020168932838895755,
+      "precision@20": 0.007478368355995056,
+      "recall@20": 0.04188298310671611
+    },
+    {
+      "model": "MF",
+      "rmse_warm": 1.0124402686206113,
+      "rmse_warm_unclipped": 1.0124569399262082,
+      "rmse_all_with_fallback": 1.013115020997029,
+      "fallback_rate": 0.0023329798515376457,
+      "ranking_users": 809,
+      "latency_p50_ms": 0.21779999951831996,
+      "latency_p95_ms": 0.3135800012387334,
+      "precision@5": 0.025710754017305312,
+      "recall@5": 0.040131850020601566,
+      "precision@10": 0.01878862793572312,
+      "recall@10": 0.059044087350638645,
+      "precision@20": 0.016378244746600743,
+      "recall@20": 0.10164812525751957
+    }
+  ],
+  "diagnostics": [
+    {
+      "model": "Popularity",
+      "median_fit_ratings_top20": 324.0,
+      "fraction_top20_under_5_fit_ratings": 0.0,
+      "median_supporting_neighbors": null,
+      "fraction_top20_baseline_fallback": null,
+      "users_with_supported_top20": null
+    },
+    {
+      "model": "Bias-only",
+      "median_fit_ratings_top20": 186.0,
+      "fraction_top20_under_5_fit_ratings": 0.0,
+      "median_supporting_neighbors": null,
+      "fraction_top20_baseline_fallback": null,
+      "users_with_supported_top20": null
+    },
+    {
+      "model": "Item-CF",
+      "median_fit_ratings_top20": 80.0,
+      "fraction_top20_under_5_fit_ratings": 0.0519159456118665,
+      "median_supporting_neighbors": 1.0,
+      "fraction_top20_baseline_fallback": 0.009085290482076638,
+      "users_with_supported_top20": 809
+    },
+    {
+      "model": "MF",
+      "median_fit_ratings_top20": 168.0,
+      "fraction_top20_under_5_fit_ratings": 0.009888751545117428,
+      "median_supporting_neighbors": null,
+      "fraction_top20_baseline_fallback": null,
+      "users_with_supported_top20": null
+    }
+  ],
+  "limitations": [
+    "Single seed 42; no uncertainty estimate",
+    "Per-user temporal split with timestamp ties; not a strict global future simulation",
+    "Ranking uses observed positives only; unobserved items are not necessarily disliked",
+    "New-user demo has no separate cold-start benchmark",
+    "MF predicts unknown IDs via regularized Bias-only; CF fallback includes lack of neighbor support",
+    "Validation and test metrics are on different data/catalogs and are not directly interchangeable"
+  ]
+}

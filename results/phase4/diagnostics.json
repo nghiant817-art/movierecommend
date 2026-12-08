@@ -1,0 +1,47 @@
+{
+  "evaluation_split": "validation",
+  "test_accessed": false,
+  "catalog_changed": false,
+  "diagnostics": [
+    {
+      "model": "Popularity",
+      "ranking_users": 841,
+      "recommendations": 16820,
+      "median_train_ratings_top20": 310.0,
+      "fraction_top20_with_less_than_5_train_ratings": 0.0,
+      "median_supporting_neighbors_top20": null,
+      "fraction_top20_baseline_fallback": null,
+      "users_with_at_least_one_supported_recommendation": null
+    },
+    {
+      "model": "Bias-only",
+      "ranking_users": 841,
+      "recommendations": 16820,
+      "median_train_ratings_top20": 183.0,
+      "fraction_top20_with_less_than_5_train_ratings": 0.0,
+      "median_supporting_neighbors_top20": null,
+      "fraction_top20_baseline_fallback": null,
+      "users_with_at_least_one_supported_recommendation": null
+    },
+    {
+      "model": "Item-CF",
+      "ranking_users": 841,
+      "recommendations": 16820,
+      "median_train_ratings_top20": 78.0,
+      "fraction_top20_with_less_than_5_train_ratings": 0.06426872770511297,
+      "median_supporting_neighbors_top20": 1.0,
+      "fraction_top20_baseline_fallback": 0.02497027348394768,
+      "users_with_at_least_one_supported_recommendation": 840
+    },
+    {
+      "model": "MF",
+      "ranking_users": 841,
+      "recommendations": 16820,
+      "median_train_ratings_top20": 162.0,
+      "fraction_top20_with_less_than_5_train_ratings": 0.011117717003567182,
+      "median_supporting_neighbors_top20": null,
+      "fraction_top20_baseline_fallback": null,
+      "users_with_at_least_one_supported_recommendation": null
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "created_utc": "2026-11-17T21:14:56.602894+00:00",
+  "profile": "train",
+  "python": "3.11.18 (main, Nov 11 2026, 00:17:57) [MSC v.1944 64 bit (AMD64)]",
+  "executable": "C:\\Users\\Pthao\\Documents\\Codex\\2026-11-17\\new-chat-4\\movie-recommender\\.venv\\Scripts\\python.exe",
+  "platform": "Windows-10-10.0.26200-SP0",
+  "cpu": "AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",
+  "python_target_met": true,
+  "packages": {
+    "numpy": {
+      "status": "PASS",
+      "version": "2.4.6"
+    },
+    "pandas": {
+      "status": "PASS",
+      "version": "3.1.1"
+    },
+    "scipy": {
+      "status": "PASS",
+      "version": "1.17.1"
+    },
+    "streamlit": {
+      "status": "PASS",
+      "version": "1.67.0"
+    },
+    "plotly": {
+      "status": "PASS",
+      "version": "7.1.0"
+    },
+    "tensorflow": {
+      "status": "PASS",
+      "version": "2.21.0"
+    },
+    "tensorflow_recommenders": {
+      "status": "PASS",
+      "version": "0.7.7"
+    },
+    "keras": {
+      "status": "PASS",
+      "version": "3.15.1"
+    },
+    "tf_keras": {
+      "status": "PASS",
+      "version": "2.21.0"
+    },
+    "pytest": {
+      "status": "PASS",
+      "version": "9.2.0"
+    }
+  },
+  "training_smoke_test": "PASS",
+  "export_parity_test": "PASS",
+  "phase_0_complete": true,
+  "import_check": "PASS"
+}

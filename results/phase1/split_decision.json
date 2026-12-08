@@ -1,0 +1,39 @@
+{
+  "global_audit": {
+    "validation_users": 247,
+    "warm_validation_users": 113,
+    "warm_user_fraction": 0.4574898785425101,
+    "validation_interactions": 15003,
+    "warm_interaction_fraction": 0.170499233486636
+  },
+  "global_cutoffs": {
+    "train_end_exclusive": 887039271,
+    "validation_end_exclusive": 891036423
+  },
+  "gate": {
+    "min_warm_validation_users": 100,
+    "min_warm_user_fraction": 0.7,
+    "min_warm_interaction_fraction": 0.7
+  },
+  "selection_uses": "validation IDs and timestamps only; no model metrics or test labels",
+  "protocol": "per_user_last_5_validation_5_test",
+  "reason": "Global split failed predeclared structural gate",
+  "selected_details": {
+    "validation_per_user": 5,
+    "test_per_user": 5,
+    "boundary_tie_users": 666
+  },
+  "selected_audit": {
+    "validation_users": 943,
+    "warm_validation_users": 943,
+    "warm_user_fraction": 1.0,
+    "validation_interactions": 4715,
+    "warm_interaction_fraction": 0.9989395546129375
+  },
+  "split_counts": {
+    "train": 90570,
+    "validation": 4715,
+    "test": 4715
+  },
+  "manifest_sha256": "2132b9afafd7adef005cac2ef93061c405ae3ad5ce520c3ef258caa9fbf2e078"
+}

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Cài đặt tài khoản · CineMatch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script>tailwind.config = { theme: { extend: { colors: { primary: "#3B82F6" }, fontFamily: { display: ["Space Grotesk", "sans-serif"] } } } };</script>
+<style>
+body { font-family: "Space Grotesk", sans-serif; background: radial-gradient(circle at 15% 0%, #dbeafe 0, transparent 42%), radial-gradient(circle at 90% 10%, #e0e7ff 0, transparent 36%), #e2e8f0; color: #1e293b; }
+.btn-glow { transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+.btn-glow:hover { transform: scale(1.03); box-shadow: 0 0 20px rgba(59,130,246,.38), 0 10px 18px -6px rgba(15,23,42,.18); }
+</style>
+</head>
+<body class="min-h-screen px-4 py-8 antialiased">
+<div class="max-w-3xl mx-auto space-y-6">
+  <div class="flex items-center justify-between">
+    <a href="/" class="inline-flex items-center gap-2 font-bold text-xl text-slate-800 hover:text-primary transition">
+      <span class="material-symbols-outlined text-primary text-3xl">movie</span> CineMatch
+    </a>
+    <a href="/" class="btn-glow bg-white border border-slate-300 px-4 py-2 rounded-xl text-sm font-bold">← Quay lại xem phim</a>
+  </div>
+
+  <p id="err" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm"></p>
+  <p id="ok" class="hidden p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm"></p>
+
+  <!-- Hồ sơ & Avatar -->
+  <div class="bg-white border border-slate-300 rounded-3xl p-6 md:p-8 shadow-xl">
+    <h1 class="text-2xl font-black mb-5">Cài đặt tài khoản</h1>
+    <div class="flex flex-wrap items-center gap-5 mb-6 pb-6 border-b border-slate-200">
+      <div id="avt-box" class="w-20 h-20 rounded-full overflow-hidden border-4 border-blue-100 shadow flex items-center justify-center bg-gradient-to-br from-blue-600 to-indigo-500 text-white text-2xl font-black"></div>
+      <div class="flex-1 min-w-[220px] space-y-2">
+        <div class="font-bold text-lg" id="u-name">…</div>
+        <div class="text-sm text-slate-500" id="u-meta">…</div>
+        <div class="flex flex-wrap gap-2 pt-1">
+          <label class="btn-glow cursor-pointer bg-slate-100 hover:border-primary border border-slate-300 px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1">
+            <span class="material-symbols-outlined text-base">upload</span> Chọn ảnh đại diện
+            <input type="file" accept="image/*" class="hidden" onchange="uploadAvatar(this.files[0])" />
+          </label>
+          <button onclick="saveAvatar('')" class="btn-glow bg-white border border-slate-300 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600">Xóa ảnh</button>
+        </div>
+      </div>
+    </div>
+
+    <form onsubmit="saveName(event)" class="space-y-3 mb-6">
+      <label class="text-xs font-bold text-slate-600 uppercase">Tên hiển thị</label>
+      <div class="flex gap-2">
+        <input id="f-name" required class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-primary" />
+        <button class="btn-glow bg-primary text-white font-bold px-6 rounded-xl border border-primary">Lưu tên</button>
+      </div>
+    </form>
+
+    <form onsubmit="demoContactSave(event)" class="grid sm:grid-cols-2 gap-4 pt-4 border-t border-slate-200">
+      <div>
+        <label class="text-xs font-bold text-slate-600 uppercase">Email / Gmail</label>
+        <input id="f-email" type="email" class="w-full mt-1 px-4 py-2.5 rounded-xl border border-slate-300" />
+      </div>
+      <div>
+        <label class="text-xs font-bold text-slate-600 uppercase">Số điện thoại</label>
+        <input id="f-phone" class="w-full mt-1 px-4 py-2.5 rounded-xl border border-slate-300" />
+      </div>
+      <div class="sm:col-span-2 flex items-center justify-between gap-3">
+        <span class="text-xs text-slate-400">Lưu ý: Đổi Email/SĐT hiện mới hiển thị ở giao diện, chưa lưu xuống máy chủ.</span>
+        <button class="btn-glow bg-slate-100 border border-slate-300 font-bold px-4 py-2 rounded-xl text-sm">Cập nhật liên hệ</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Đổi mật khẩu -->
+  <div class="bg-white border border-slate-300 rounded-3xl p-6 md:p-8 shadow-xl">
+    <h2 class="text-xl font-black mb-4">Đổi / Đặt lại mật khẩu</h2>
+    <form onsubmit="savePassword(event)" class="space-y-3">
+      <input name="old_password" type="password" required placeholder="Mật khẩu hiện tại" class="w-full px-4 py-2.5 rounded-xl border border-slate-300" />
+      <div class="grid sm:grid-cols-2 gap-3">
+        <input name="new_password" type="password" required minlength="12" placeholder="Mật khẩu mới (từ 12 ký tự)" class="w-full px-4 py-2.5 rounded-xl border border-slate-300" />
+        <input name="confirm" type="password" required minlength="12" placeholder="Nhập lại mật khẩu mới" class="w-full px-4 py-2.5 rounded-xl border border-slate-300" />
+      </div>
+      <button class="btn-glow bg-primary text-white font-bold px-6 py-2.5 rounded-xl border border-primary">Đổi mật khẩu</button>
+    </form>
+  </div>
+
+  <div class="flex justify-end">
+    <button onclick="doLogout()" class="btn-glow bg-white border border-red-300 text-red-600 font-bold px-6 py-3 rounded-xl inline-flex items-center gap-2">
+      <span class="material-symbols-outlined">logout</span> Đăng xuất
+    </button>
+  </div>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+function notice(msg, isErr) {
+  $("#err").classList.toggle("hidden", !isErr); $("#ok").classList.toggle("hidden", !!isErr);
+  (isErr ? $("#err") : $("#ok")).textContent = msg;
+}
+async function post(url, body) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.detail || "Có lỗi xảy ra.");
+  return d;
+}
+function renderUser(u) {
+  $("#u-name").textContent = u.display_name;
+  $("#u-meta").textContent = `@${u.username} · ${u.email}${u.phone ? " · " + u.phone : ""}`;
+  $("#f-name").value = u.display_name; $("#f-email").value = u.email; $("#f-phone").value = u.phone || "";
+  $("#avt-box").innerHTML = u.avatar_url
+    ? `<img src="${u.avatar_url}" class="w-full h-full object-cover" alt="" />`
+    : u.display_name.trim().charAt(0).toUpperCase();
+}
+function uploadAvatar(file) {
+  if (!file) return;
+  const img = new Image(); const r = new FileReader();
+  r.onload = () => { img.src = r.result; };
+  img.onload = async () => {
+    const c = document.createElement("canvas"); c.width = 160; c.height = 160;
+    const s = Math.min(img.width, img.height);
+    c.getContext("2d").drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 160, 160);
+    await saveAvatar(c.toDataURL("image/jpeg", 0.85));
+  };
+  r.readAsDataURL(file);
+}
+async function saveAvatar(url) {
+  try { const d = await post("/api/auth/avatar", { avatar_url: url }); renderUser(d.user); notice("Đã cập nhật ảnh đại diện."); }
+  catch (e) { notice(e.message, true); }
+}
+async function saveName(e) {
+  e.preventDefault();
+  try { const d = await post("/api/auth/profile", { display_name: $("#f-name").value }); renderUser(d.user); notice("Đã lưu tên hiển thị."); }
+  catch (err) { notice(err.message, true); }
+}
+function demoContactSave(e) { e.preventDefault(); notice("Phần đổi Email/SĐT hiện mới ở giao diện, chưa kết nối backend.", true); }
+async function savePassword(e) {
+  e.preventDefault(); const f = e.target;
+  if (f.new_password.value !== f.confirm.value) { notice("Mật khẩu mới nhập lại chưa khớp.", true); return; }
+  try { await post("/api/auth/password", { old_password: f.old_password.value, new_password: f.new_password.value }); location.href = "/login"; }
+  catch (err) { notice(err.message, true); }
+}
+async function doLogout() { await post("/api/auth/logout", {}); location.href = "/"; }
+(async () => {
+  const me = await (await fetch("/api/auth/me")).json();
+  if (!me.user) { location.href = "/login"; return; }
+  renderUser(me.user);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+{
+  "status": "PASS",
+  "ratings": 100000,
+  "users": 943,
+  "movies": 1682,
+  "duplicate_user_movie_pairs": 0,
+  "missing_rating_fields": 0,
+  "minimum_ratings_per_user": 20,
+  "median_ratings_per_user": 65.0,
+  "density": 0.06304669364224531,
+  "rating_distribution_eda_only": {
+    "1": 6110,
+    "2": 11370,
+    "3": 27145,
+    "4": 34174,
+    "5": 21201
+  },
+  "timestamp_start_utc": "1997-09-20 03:05:10+00:00",
+  "timestamp_end_utc": "1998-04-22 23:10:38+00:00",
+  "missing_release_year": 1,
+  "archive_sha256": "50d2a982c66986937beb9ffb3aa76efe955bf3d5c6b761f4e3a7cd717c6a3229",
+  "source_url": "https://files.grouplens.org/datasets/movielens/ml-100k.zip",
+  "redistribution": "README requires separate permission. Do not include raw or processed data in deliverable ZIP.",
+  "test_metrics_computed": false,
+  "decision": {
+    "global_audit": {
+      "validation_users": 247,
+      "warm_validation_users": 113,
+      "warm_user_fraction": 0.4574898785425101,
+      "validation_interactions": 15003,
+      "warm_interaction_fraction": 0.170499233486636
+    },
+    "global_cutoffs": {
+      "train_end_exclusive": 887039271,
+      "validation_end_exclusive": 891036423
+    },
+    "gate": {
+      "min_warm_validation_users": 100,
+      "min_warm_user_fraction": 0.7,
+      "min_warm_interaction_fraction": 0.7
+    },
+    "selection_uses": "validation IDs and timestamps only; no model metrics or test labels",
+    "protocol": "per_user_last_5_validation_5_test",
+    "reason": "Global split failed predeclared structural gate",
+    "selected_details": {
+      "validation_per_user": 5,
+      "test_per_user": 5,
+      "boundary_tie_users": 666
+    },
+    "selected_audit": {
+      "validation_users": 943,
+      "warm_validation_users": 943,
+      "warm_user_fraction": 1.0,
+      "validation_interactions": 4715,
+      "warm_interaction_fraction": 0.9989395546129375
+    },
+    "split_counts": {
+      "train": 90570,
+      "validation": 4715,
+      "test": 4715
+    },
+    "manifest_sha256": "2132b9afafd7adef005cac2ef93061c405ae3ad5ce520c3ef258caa9fbf2e078"
+  }
+}

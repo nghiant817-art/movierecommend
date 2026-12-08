@@ -1,0 +1,48 @@
+{
+  "locked_at_utc": "2026-11-18T10:24:26.280459+00:00",
+  "test_metrics_seen_before_lock": false,
+  "seed": 42,
+  "relevance_threshold": 4,
+  "k_values": [
+    5,
+    10,
+    20
+  ],
+  "catalog": "all refit items minus train+validation history",
+  "baseline": {
+    "regularization": 10.0,
+    "iterations": 20,
+    "threshold": 4
+  },
+  "cf": {
+    "neighbors": 40,
+    "shrinkage": 10,
+    "min_common": 3
+  },
+  "mf": {
+    "dimension": 32,
+    "l2": 0.01,
+    "best_epoch": 13,
+    "learning_rate": 0.001,
+    "batch_size": 1024,
+    "optimizer": "Adam",
+    "regularization": "mean_square_all_embedding_and_bias_parameters"
+  },
+  "selection": "validation recall@10; tie-break warm RMSE",
+  "refit": "from scratch on train+validation; MF fixed best_epoch, no early stopping",
+  "sources_sha256": {
+    "configs/default.json": "87eff573f9f74d8c800587562136058d055982dddc90f4a1b3d4c1110c934aba",
+    "data/processed/train.csv": "a19a2c64dd7aa2fd79437d4f16f9fc7c9abcd7db94abf4bf88476092af44adb4",
+    "data/processed/validation.csv": "4a9dc6a4cc03711ee82d00041e1b304fb70bc2f0a699ede9b51e2691543b6c50",
+    "data/processed/split_manifest.csv": "57d3c7ae0feedcf96ea63dc10b92547ddb28731b9e0da3e04f1b26ca8355f318",
+    "models/baselines_train/metadata.json": "d3c129db4cac73f86f4826c503869c1024a2a51e4ff4d6a55383c6ee95432acb",
+    "models/item_cf_train/metadata.json": "cf35a07e2abb7dd31f0d7b9a22d5e5ae2a6086f320f452c6dfd7d702f25d7275",
+    "models/mf_train/metadata.json": "8bb08eb87c4d06ffd6da1746bcf6f1ed852cb4ae4f064a72cf15ca65cc561db2",
+    "src/models/baselines.py": "84a45532aab15774208e307812a06cadb8533b82cc6956ce602a5f10ab654c6c",
+    "src/models/item_cf.py": "f03ce98d594b0e5ec9a4beee330b19d9447c11cc52c8901c2f1a2f7557810819",
+    "src/models/mf.py": "1ce2b89e54f1d4a9f0ebb466f27c131ac0f95d85d8933066ec85cb6fbc9e5dc0",
+    "src/models/mf_training.py": "dec29bb9f037979b50bffaed73fca6ba07c8b6a12f01dd833ebf14602afe9121",
+    "src/evaluation.py": "b346cd31df6e27f67c54cdc991696565b9b588399e02bb1c5beaa745f369ec50",
+    "scripts/evaluate_final.py": "414d444b630ed1ae5ac8de979b6796e962f320f19226f5803f829924c8d54b2f"
+  }
+}

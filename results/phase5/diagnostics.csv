@@ -1,0 +1,5 @@
+model,median_fit_ratings_top20,fraction_top20_under_5_fit_ratings,median_supporting_neighbors,fraction_top20_baseline_fallback,users_with_supported_top20
+Popularity,324.0,0.0,,,
+Bias-only,186.0,0.0,,,
+Item-CF,80.0,0.0519159456118665,1.0,0.009085290482076638,809.0
+MF,168.0,0.009888751545117428,,,

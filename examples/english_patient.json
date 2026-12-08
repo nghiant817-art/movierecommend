@@ -1,0 +1,146 @@
+{
+  "status": true,
+  "msg": "",
+  "movie": {
+    "tmdb": {
+      "type": "movie",
+      "id": "409",
+      "season": null,
+      "vote_average": "7.1",
+      "vote_count": 2449
+    },
+    "imdb": {
+      "id": "tt0116209"
+    },
+    "created": {
+      "time": "2026-05-12T03:56:21+07:00"
+    },
+    "modified": {
+      "time": "2026-09-03T01:13:14+07:00"
+    },
+    "_id": 46674,
+    "name": "Bệnh Nhân Người Anh",
+    "origin_name": "The English Patient",
+    "slug": "benh-nhan-nguoi-anh",
+    "content": "Phim bắt đầu với cảnh chiếc máy bay bị rơi giữa sa mạc Sahara trong thời kỳ hậu chiến tranh thế giới thứ 2, trong máy bay chỉ còn hai hành khách. Toàn bộ nội dung phim xoay quanh cuộc đời và số phận của hai con người này cũng như những gì sẽ xảy ra với họ.Thời điểm hiện tại của phim diễn ra ở Italy những ngày cuối cùng của cuộc chiến tranh thế giới thứ 2. Một người đàn ông bị cháy xém như cái tên của tiêu đề phim - bệnh nhân người Anh - được nữ y tá xinh đẹp Hana (Juliette Binoche) ở lại chăm sóc trong một tu viện cũ kỹ hoang tàn. Hana đã biến nơi này thành một “bệnh viện” tạm bợ để chăm sóc bệnh nhân của cô. Một ngày kia “bệnh viện” có thêm sự xuất hiện của những người lạ, đó là hai chuyên gia phá bom mìn và một ...",
+    "type": "single",
+    "status": "completed",
+    "poster_url": "https://vsmov.com/storage/images/em5kAUF8QbwThG5BCqVgFomxNT5.jpg",
+    "thumb_url": "https://vsmov.com/storage/images/8eHHqMg8qEYtVw8LQLygsHXSR2q.jpg",
+    "trailer_url": null,
+    "time": "162",
+    "episode_current": "Full",
+    "episode_total": "1",
+    "quality": "HD",
+    "lang": "Vietsub",
+    "notify": null,
+    "showtimes": "14/11/1996",
+    "year": 1996,
+    "view": 23,
+    "chieurap": false,
+    "sub_docquyen": false,
+    "keywords": [
+      "egypt",
+      "secret love",
+      "amnesia",
+      "airplane",
+      "cairo",
+      "identity",
+      "intelligence",
+      "traitor",
+      "burn",
+      "world war ii",
+      "landmine",
+      "expedition",
+      "cave",
+      "sandstorm",
+      "cave painting",
+      "prisoner of war",
+      "map",
+      "mine clearer",
+      "hearing",
+      "desert scientist",
+      "tragedy",
+      "period drama",
+      "desert",
+      "tragic romance"
+    ],
+    "actor": [
+      "Ralph Fiennes",
+      "Juliette Binoche",
+      "Willem Dafoe",
+      "Kristin Scott Thomas",
+      "Naveen Andrews",
+      "Colin Firth",
+      "Julian Wadham",
+      "Torri Higginson",
+      "Jürgen Prochnow",
+      "Kevin Whately",
+      "Clive Merrison",
+      "Nino Castelnuovo",
+      "Hichem Rostom",
+      "Peter Rühring",
+      "Geordie Johnson",
+      "Liisa Repo-Martell",
+      "Raymond Coulthard",
+      "Philip Whitchurch",
+      "Jason Done",
+      "Roger Morlidge",
+      "Simon Sherlock",
+      "Sebastian Schipper",
+      "Fritz Eggert",
+      "Sonia Mankaï",
+      "Rim Turkhi",
+      "Sebastian Rudolph",
+      "Thoraya Sehill",
+      "Sondos Belhassen",
+      "Gregor Truter",
+      "Salah Miled"
+    ],
+    "director": [
+      "Anthony Minghella"
+    ],
+    "category": [
+      {
+        "id": 58,
+        "name": "Chiến Tranh",
+        "slug": "chien-tranh"
+      },
+      {
+        "id": 15,
+        "name": "Chính Kịch",
+        "slug": "chinh-kich"
+      },
+      {
+        "id": 39,
+        "name": "Tình Bạn",
+        "slug": "tinh-ban"
+      }
+    ],
+    "country": [
+      {
+        "id": 5,
+        "name": "Anh",
+        "slug": "anh"
+      },
+      {
+        "id": 7,
+        "name": "Âu Mỹ",
+        "slug": "au-my"
+      }
+    ]
+  },
+  "episodes": [
+    {
+      "server_name": "Vietsub #1",
+      "server_data": [
+        {
+          "name": "Full",
+          "slug": "tap-full",
+          "filename": "Full",
+          "link_embed": "https://v11.streamvsmov.com/video/41ec7669-a410-4426-9627-ce9910855f4a"
+        }
+      ]
+    }
+  ]
+}

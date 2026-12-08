@@ -1,0 +1,7 @@
+{
+  "status": "PASS",
+  "tensorflow_imported": false,
+  "validation_predictions_checked": 4715,
+  "users_checked_top20": 943,
+  "recommend_predict_parity_atol": 1e-05
+}

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Đăng ký · CineMatch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script>tailwind.config = { theme: { extend: { colors: { primary: "#3B82F6" }, fontFamily: { display: ["Space Grotesk", "sans-serif"] } } } };</script>
+<style>
+body { font-family: "Space Grotesk", sans-serif; background: radial-gradient(circle at 15% 0%, #dbeafe 0, transparent 42%), radial-gradient(circle at 90% 10%, #e0e7ff 0, transparent 36%), #e2e8f0; color: #1e293b; }
+.btn-glow { transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+.btn-glow:hover { transform: scale(1.03); box-shadow: 0 0 22px rgba(59,130,246,.42), 0 10px 20px -6px rgba(15,23,42,.2); }
+</style>
+</head>
+<body class="min-h-screen flex flex-col justify-center items-center px-4 py-10 antialiased">
+<div class="w-full max-w-md bg-white border border-slate-300 rounded-3xl p-7 md:p-9 shadow-2xl">
+  <div class="flex items-center justify-between mb-6">
+    <a href="/" class="inline-flex items-center gap-2 font-bold text-xl text-slate-800 hover:text-primary transition">
+      <span class="material-symbols-outlined text-primary text-3xl">movie</span> CineMatch
+    </a>
+    <a href="/" class="text-sm font-semibold text-slate-500 hover:text-primary">← Trang chủ</a>
+  </div>
+
+  <h1 class="text-3xl font-black mb-1">Tạo tài khoản</h1>
+  <p class="text-slate-500 text-sm mb-5">Lưu lịch sử đánh giá và nhận gợi ý cá nhân hóa.</p>
+  <p id="err" class="hidden mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm"></p>
+  <div id="ok" class="hidden mb-4 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm space-y-2"></div>
+
+  <form id="reg-form" onsubmit="submitReg(event)" class="space-y-3.5">
+    <div>
+      <label class="text-xs font-bold text-slate-600 uppercase">Tên đăng nhập</label>
+      <input name="username" required placeholder="vd: minh_anh (3–32 ký tự a-z, 0-9, _)" class="w-full mt-1 px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-primary" />
+    </div>
+    <div>
+      <label class="text-xs font-bold text-slate-600 uppercase">Tên hiển thị</label>
+      <input name="display_name" required placeholder="Tên của bạn" class="w-full mt-1 px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-primary" />
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div>
+        <label class="text-xs font-bold text-slate-600 uppercase">Số điện thoại</label>
+        <input name="phone" required placeholder="09xx xxx xxx" class="w-full mt-1 px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-primary" />
+      </div>
+      <div>
+        <label class="text-xs font-bold text-slate-600 uppercase">Gmail / Email</label>
+        <input name="email" type="email" required placeholder="ten@gmail.com" class="w-full mt-1 px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-primary" />
+      </div>
+    </div>
+    <div>
+      <label class="text-xs font-bold text-slate-600 uppercase">Mật khẩu</label>
+      <input name="password" type="password" required minlength="12" placeholder="Ít nhất 12 ký tự" class="w-full mt-1 px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-primary" />
+    </div>
+    <div>
+      <label class="text-xs font-bold text-slate-600 uppercase">Nhập lại mật khẩu</label>
+      <input name="confirm" type="password" required minlength="12" placeholder="Nhập lại mật khẩu" class="w-full mt-1 px-4 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-primary" />
+    </div>
+    <button class="btn-glow w-full bg-primary text-white font-bold py-3.5 rounded-xl border border-primary">Đăng ký</button>
+  </form>
+
+  <div class="my-5 flex items-center gap-3 text-xs text-slate-400"><div class="flex-1 h-px bg-slate-200"></div>HOẶC<div class="flex-1 h-px bg-slate-200"></div></div>
+  <div id="g-wrap" class="flex justify-center"></div>
+  <p class="text-center text-sm text-slate-600 mt-5">Đã có tài khoản? <a href="/login" class="text-primary font-bold hover:underline">Đăng nhập</a></p>
+</div>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+const $ = (s) => document.querySelector(s);
+let gCfg = { google_enabled: false, google_client_id: "" };
+async function post(url, body) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.detail || "Có lỗi xảy ra.");
+  return d;
+}
+async function submitReg(e) {
+  e.preventDefault(); const f = e.target; $("#err").classList.add("hidden");
+  if (f.password.value !== f.confirm.value) {
+    $("#err").textContent = "Mật khẩu nhập lại chưa khớp."; $("#err").classList.remove("hidden"); return;
+  }
+  try {
+    const d = await post("/api/auth/register", { username: f.username.value, display_name: f.display_name.value, phone: f.phone.value, email: f.email.value, password: f.password.value });
+    $("#reg-form").classList.add("hidden");
+    $("#ok").innerHTML = `<div class="font-bold">Đăng ký thành công!</div><div>Hãy lưu mã khôi phục này (chỉ hiện một lần):</div><code class="block bg-white p-2 rounded-lg border font-bold select-all">${d.recovery_code}</code><a href="/" class="btn-glow inline-block mt-2 bg-primary text-white font-bold px-5 py-2.5 rounded-xl">Vào CineMatch ngay</a>`;
+    $("#ok").classList.remove("hidden");
+  } catch (err) { $("#err").textContent = err.message; $("#err").classList.remove("hidden"); }
+}
+async function onGoogle(resp) {
+  try { await post("/api/auth/google", { credential: resp.credential }); location.href = "/"; }
+  catch (err) { $("#err").textContent = err.message; $("#err").classList.remove("hidden"); }
+}
+(async () => {
+  const me = await (await fetch("/api/auth/me")).json();
+  if (me.user) { location.href = "/"; return; }
+  gCfg = await (await fetch("/api/auth/config")).json();
+  const w = $("#g-wrap");
+  if (gCfg.google_enabled && window.google?.accounts?.id) {
+    window.google.accounts.id.initialize({ client_id: gCfg.google_client_id, callback: onGoogle });
+    window.google.accounts.id.renderButton(w, { theme: "outline", size: "large", width: 340, text: "continue_with" });
+  } else {
+    w.innerHTML = `<button type="button" onclick="showGNote()" class="btn-glow w-full py-3 px-4 rounded-xl border border-slate-300 bg-white hover:border-primary font-bold text-sm flex items-center justify-center gap-2"><img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" class="w-5 h-5" alt=""/> Đăng ký nhanh với Google</button>`;
+  }
+})();
+function showGNote() {
+  $("#err").textContent = gCfg.google_enabled ? "Đang tải Google Sign-In, thử lại sau giây lát." : "Chức năng Google cần cấu hình GOOGLE_CLIENT_ID trên máy chủ.";
+  $("#err").classList.remove("hidden");
+}
+</script>
+</body>
+</html>

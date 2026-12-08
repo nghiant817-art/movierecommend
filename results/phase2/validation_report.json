@@ -1,0 +1,82 @@
+{
+  "status": "PASS",
+  "evaluation_split": "validation",
+  "test_accessed": false,
+  "catalog": "all train movies minus user's train history",
+  "cohort": {
+    "heldout_users": 943,
+    "ranking_users": 841,
+    "excluded": {
+      "unknown_user": 0,
+      "too_few_candidates": 0,
+      "no_eligible_positive": 102
+    },
+    "catalog_size": 1666,
+    "warm_user_positive_pairs": 2625,
+    "eligible_positive_pairs": 2624,
+    "rating_interactions": 4715,
+    "warm_rating_interactions": 4710,
+    "unknown_user_only": 0,
+    "unknown_item_only": 5,
+    "both_unknown": 0
+  },
+  "metadata": {
+    "schema_version": 1,
+    "fit_split": "train",
+    "evaluation_split": "validation",
+    "fit_rows": 90570,
+    "parameters": {
+      "regularization": 10.0,
+      "iterations": 20,
+      "threshold": 4
+    },
+    "fit_seconds_combined": 0.08894869999494404,
+    "seed": 42,
+    "train_sha256": "a19a2c64dd7aa2fd79437d4f16f9fc7c9abcd7db94abf4bf88476092af44adb4",
+    "manifest_sha256": "57d3c7ae0feedcf96ea63dc10b92547ddb28731b9e0da3e04f1b26ca8355f318",
+    "model_sha256": "5cd159d5a0ccfeb90952da35c7f84f3d53f2af0e9aa9376582cd990a65eb147e"
+  },
+  "hardware": {
+    "platform": "Windows-10-10.0.26200-SP0",
+    "cpu": "AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD"
+  },
+  "metrics": [
+    {
+      "model": "Popularity",
+      "rmse_warm": null,
+      "rmse_warm_unclipped": null,
+      "rmse_all_with_fallback": null,
+      "fallback_rate": null,
+      "ranking_users": 841,
+      "latency_p50_ms": 0.23360000341199338,
+      "latency_p95_ms": 0.39420000393874943,
+      "precision@5": 0.0366230677764566,
+      "recall@5": 0.05273483947681331,
+      "precision@10": 0.029131985731272295,
+      "recall@10": 0.08412604042806184,
+      "precision@20": 0.02497027348394768,
+      "recall@20": 0.14482758620689656
+    },
+    {
+      "model": "Bias-only",
+      "rmse_warm": 1.009362866439402,
+      "rmse_warm_unclipped": 1.0094730263807115,
+      "rmse_all_with_fallback": 1.010003123355847,
+      "fallback_rate": 0.0010604453870625664,
+      "ranking_users": 841,
+      "latency_p50_ms": 1.5290000010281801,
+      "latency_p95_ms": 2.447800012305379,
+      "precision@5": 0.013317479191438764,
+      "recall@5": 0.017221561632976612,
+      "precision@10": 0.017241379310344827,
+      "recall@10": 0.04688862465319065,
+      "precision@20": 0.014030915576694412,
+      "recall@20": 0.07865636147443518
+    }
+  ],
+  "limitations": [
+    "Bias-only adds a constant user bias to every candidate; its ranking is not personalized except seen-item exclusion",
+    "Observed positive labels are incomplete; unobserved movies are not necessarily disliked",
+    "Latency includes candidate masking and sorting; excludes model loading"
+  ]
+}
