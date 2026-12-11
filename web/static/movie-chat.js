@@ -7,6 +7,7 @@ const chatMessages = $("#movie-chat-messages");
 const chatStream = $(".movie-chat-stream");
 const chatSend = chatForm.querySelector("button");
 const chatHistory = [];
+const recentChatMovies = [];
 
 function appendChatMessage(role, content) {
   const message = document.createElement("p");
@@ -55,19 +56,25 @@ async function sendChatMessage(value) {
   try {
     const response = await api("/api/movie-chat", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message, history: chatHistory.slice(-10) }),
+      body: JSON.stringify({ message, history: chatHistory.slice(-10), recent_keys: recentChatMovies.slice(-25) }),
     });
     appendChatMessage("assistant", response.reply);
     appendChatMovies(response.items);
     chatHistory.push({ role: "user", content: message });
-    // Keep conversational context without sending private rating summaries back to Groq.
-    if (["ask", "answer"].includes(response.kind)) {
-      chatHistory.push({ role: "assistant", content: response.reply });
+    // Carry suggestions into the next turn without forwarding account ratings.
+    if (["ask", "answer", "recommend"].includes(response.kind)) {
+      const names = response.items.map(film => film.title).join(", ");
+      const context = names ? `${response.reply.slice(0, 640)}\nPhim vừa gợi ý: ${names}` : response.reply;
+      chatHistory.push({ role: "assistant", content: context.slice(0, 1100) });
+      recentChatMovies.push(...response.items.map(film => film.key));
     }
     if (chatHistory.length > 10) chatHistory.splice(0, chatHistory.length - 10);
-    chatStatus.textContent = response.kind === "synopsis" && response.items.length
-      ? "Thông tin từ thư viện CineMatch"
-      : response.source === "Groq" ? "" : "Trả lời từ CineMatch";
+    if (recentChatMovies.length > 25) recentChatMovies.splice(0, recentChatMovies.length - 25);
+    const status = [];
+    if (response.grounded) status.push("Thông tin từ thư viện CineMatch");
+    if (response.fallback) status.push("Chế độ dự phòng của CineMatch");
+    if (response.method && response.items.length) status.push(response.method);
+    chatStatus.textContent = status.join(" · ");
   } catch (error) {
     entry.remove();
     if (!chatInput.value) chatInput.value = message;

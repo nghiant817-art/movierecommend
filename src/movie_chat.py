@@ -7,6 +7,7 @@ import re
 from collections import Counter
 from threading import BoundedSemaphore
 from typing import Literal
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 import numpy as np
@@ -20,12 +21,15 @@ DEFAULT_MODEL = "openai/gpt-oss-20b"
 _GROQ_SLOTS = BoundedSemaphore(3)
 _LOG = logging.getLogger(__name__)
 _QUESTION = "Hôm nay bạn muốn xem phim theo tâm trạng nào? Bạn thích thể loại nào và có thể loại nào muốn tránh?"
+_MOOD_QUESTION = "Mình hiểu. Bạn muốn một phim sâu lắng để đồng cảm hay một phim nhẹ nhàng để đổi tâm trạng?"
+_MOOD = r"buon|co don|hut hang|tam trang kho chiu"
+_MORE = r"phim khac|them phim|con phim nao|doi danh sach"
 _GENRE_ALIASES = {
     "Action": ("hanh dong",), "Adventure": ("phieu luu",), "Animation": ("hoat hinh",),
-    "Children's": ("thieu nhi", "tre em"), "Comedy": ("hai", "hai huoc", "hai kich"),
+    "Children's": ("thieu nhi", "tre em"), "Comedy": ("phim hai", "hai huoc", "hai kich"),
     "Crime": ("hinh su", "toi pham"), "Documentary": ("tai lieu",),
-    "Drama": ("chinh kich", "tam ly", "tam trang", "sau lang", "phim buon"),
-    "Fantasy": ("ky ao",), "Film-Noir": ("film noir",), "Horror": ("kinh di", "ma"),
+    "Drama": ("chinh kich", "tam ly", "phim tam trang", "sau lang", "phim buon"),
+    "Fantasy": ("ky ao",), "Film-Noir": ("film noir",), "Horror": ("kinh di", "phim ma"),
     "Musical": ("nhac kich", "phim nhac"), "Mystery": ("bi an", "trinh tham"),
     "Romance": ("lang man", "tinh cam"), "Sci-Fi": ("vien tuong", "khoa hoc vien tuong", "sci fi"),
     "Thriller": ("giat gan", "hoi hop"), "War": ("chien tranh",), "Western": ("cao boi", "mien tay"),
@@ -40,20 +44,23 @@ class ChatTurn(BaseModel):
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=800)
     history: list[ChatTurn] = Field(default_factory=list, max_length=10)
+    recent_keys: list[str] = Field(default_factory=list, max_length=25)
 
 
 class ChatPlan(BaseModel):
-    action: Literal["ask", "answer", "recommend", "ratings"]
+    action: Literal["ask", "answer", "recommend", "ratings", "synopsis"]
     reply: str = Field(default="", max_length=1100)
     method: Literal["Auto", "Popularity", "Item-CF", "MF"] = "Auto"
     liked: list[str] = Field(default_factory=list, max_length=18)
     excluded: list[str] = Field(default_factory=list, max_length=18)
+    title: str = Field(default="", max_length=200)
+    different: bool = False
 
 
 def requested_method(text):
     query = re.sub(r"[^a-z0-9]+", " ", search_key(text))
     for label, words in (
-        ("Popularity", r"popu\w*|do pho bien|phim pho bien"),
+        ("Popularity", r"popularity|popu|do pho bien|phim pho bien"),
         ("Item-CF", r"item cf|item based|collaborative filtering"),
         ("MF", r"mf|matrix factorization|phan ra ma tran"),
     ):
@@ -92,18 +99,29 @@ def local_plan(message, history, genres):
     query = search_key(message)
     if re.search(r"\b(?:toi|minh) da cham (?:gi|nhung phim nao|bao nhieu)|\blich su cham diem\b|\bxem diem (?:cua toi|toi da cham)\b", query):
         return ChatPlan(action="ratings")
+    title = synopsis_title(message)
+    if title is not None:
+        return ChatPlan(action="synopsis", title=title)
     liked, excluded = preference_genres(message, genres)
     method = requested_method(message)
-    in_selection = any(
-        turn.role == "assistant" and (turn.content == _QUESTION or "Bạn muốn xem" in turn.content)
-        for turn in history[-4:]
+    different = bool(re.search(rf"\b(?:{_MORE})\b", query))
+    mood = bool(re.search(rf"\b(?:{_MOOD})\b", query))
+    in_selection = bool(history and history[-1].role == "assistant" and (
+        history[-1].content in (_QUESTION, _MOOD_QUESTION) or "\nPhim vừa gợi ý: " in history[-1].content
+    ))
+    wants_movies = different or bool(
+        re.search(r"\b(?:goi y|chon phim|lua phim|xem gi|muon xem|tim phim|phim nao|de xuat)\b", query)
     )
-    wants_movies = bool(re.search(r"\b(?:goi y|chon phim|lua phim|xem gi|muon xem|tim phim|phim nao|de xuat)\b", query))
-    if method != "Auto" and not (liked or excluded):
+    if mood and not (liked or excluded) and method == "Auto":
+        return ChatPlan(action="ask", reply=_MOOD_QUESTION)
+    previous = next((turn.content for turn in reversed(history) if turn.role == "user"), "")
+    if different or method != "Auto":
         for turn in reversed(history):
             if turn.role == "user":
-                liked, excluded = preference_genres(turn.content, genres)
-                if liked or excluded:
+                previous_liked, previous_excluded = preference_genres(turn.content, genres)
+                if previous_liked or previous_excluded:
+                    liked = liked or previous_liked
+                    excluded |= previous_excluded - liked
                     break
     unrestricted = bool(re.search(r"\b(?:bat ky|gi cung duoc|the nao cung duoc|khong ken|duoc het)\b", query))
     if (wants_movies or in_selection) and not liked:
@@ -114,13 +132,13 @@ def local_plan(message, history, genres):
         ):
             if re.search(rf"\b(?:{words})\b", query):
                 liked |= suggestions & set(genres)
-    if method != "Auto" or ((wants_movies or in_selection) and (liked or excluded or unrestricted or "cham diem" in query)):
-        return ChatPlan(action="recommend", method=method, liked=sorted(liked - excluded), excluded=sorted(excluded))
-    if (wants_movies or in_selection) and re.search(r"\bbuon\b", query):
-        return ChatPlan(action="ask", reply="Bạn muốn xem phim sâu lắng để đồng cảm hay phim nhẹ nhàng để đổi tâm trạng?")
+    if method != "Auto" or different or ((wants_movies or in_selection) and (liked or excluded or unrestricted or "cham diem" in query)):
+        return ChatPlan(action="recommend", method=method, liked=sorted(liked - excluded), excluded=sorted(excluded),
+                        different=different)
     if wants_movies or in_selection:
-        return ChatPlan(action="ask", reply=_QUESTION)
-    return ChatPlan(action="answer", reply="Bạn có thể nhờ mình chọn phim theo gu, dùng Popularity, Item-CF hoặc MF, hay hỏi “Tôi đã chấm gì?”.")
+        reply = _MOOD_QUESTION if re.search(rf"\b(?:{_MOOD})\b", search_key(previous)) else _QUESTION
+        return ChatPlan(action="ask", reply=reply)
+    return ChatPlan(action="ask", reply="Bạn đang nghĩ tới phim nào, hay muốn mình chọn một phim theo tâm trạng hôm nay?")
 
 
 def groq_plan(message, history, genres):
@@ -130,20 +148,27 @@ def groq_plan(message, history, genres):
     try:
         model = os.environ.get("GROQ_MODEL", "").strip() or DEFAULT_MODEL
         guide = (
-            "Bạn là trợ lý điện ảnh CineMatch, trả lời bằng tiếng Việt, ngắn gọn, không dùng Markdown. "
-            "Chỉ hỗ trợ về phim, diễn viên, đạo diễn, thể loại và gợi ý xem. Đừng giả vờ biết tài khoản hoặc điểm đã chấm. "
-            "Trả về đúng một JSON với action ('ask', 'answer', 'recommend', 'ratings'), reply (chuỗi), "
-            "method ('Auto', 'Popularity', 'Item-CF', 'MF'), liked (mảng thể loại ưu tiên), excluded (mảng thể loại tránh). "
-            f"Chỉ dùng thể loại từ danh sách: {', '.join(genres)}. "
-            "Nếu người dùng hỏi kiến thức phim, dùng answer và ghi câu trả lời trong reply. "
-            "Nếu họ muốn xem điểm đã chấm thì dùng ratings. Khi muốn chọn phim nhưng chưa nêu sở thích, "
-            "dùng ask và hỏi ngắn về tâm trạng, thể loại thích hoặc muốn tránh. "
-            "Khi đã có đủ gợi ý về tâm trạng hoặc thể loại, hoặc người dùng yêu cầu thuật toán cụ thể hoặc bảo chọn ngay, "
-            "dùng recommend, hiểu các sở thích và phương pháp đã nói trong hội thoại, để máy chủ xếp hạng. "
-            "Nếu chỉ loại trừ thể loại thì để liked rỗng. Với recommend giữ reply rỗng và không bịa tên phim. "
+            "Bạn là trợ lý CineMatch. Nói tiếng Việt tự nhiên, ngắn gọn, không dùng Markdown. "
+            "Trao đổi thoải mái về lựa phim, tâm trạng, nội dung, diễn viên, đánh giá và so sánh phim. "
+            "Theo mạch hội thoại, đặc biệt với câu ngắn như 'tôi buồn cơ mà', 'nhẹ nhàng thôi' hoặc 'còn phim nào'. "
+            "Khi người dùng sửa ý, ưu tiên yêu cầu mới. 'Tôi buồn' có thể là muốn đồng cảm hoặc muốn đổi tâm trạng. "
+            "Nếu hai hướng đều hợp lý, hỏi đúng một câu hữu ích hoặc đề xuất một hướng và nói rõ giả định. "
+            "Tránh hỏi lại thông tin họ đã nêu. Nếu hỏi ý kiến hay kiến thức phim, trả lời trực tiếp bằng action answer. "
+            "Nếu hỏi tóm tắt một phim cụ thể, dùng synopsis và điền title (tên phim, kèm năm nếu có), "
+            "thêm câu tóm tắt không tiết lộ nút thắt trong reply để dùng nếu thư viện thiếu nội dung. Nếu không chắc, hãy nói vậy. "
+            "Dùng ratings khi họ muốn xem các phim mình đã chấm. Điểm tài khoản chỉ được CineMatch xử lý. "
+            "Dùng recommend khi họ cần danh sách phim, kể cả khi nhờ chọn giúp mà không nêu thể loại. "
+            "Với recommend, dùng reply để phản hồi tự nhiên về yêu cầu và nói bạn chọn theo hướng nào. "
+            "CineMatch sẽ thêm các thẻ phim sau khi xếp hạng. Đừng nêu tên phim sắp được gợi ý, số lượng, thuật toán đã chạy "
+            "hay cam kết có nguồn phát trong reply. Khi người dùng muốn phim khác, đặt different=true và giữ sở thích còn hiệu lực. "
+            "Trả một JSON gồm action (ask, answer, recommend, ratings hoặc synopsis), reply, "
+            "method (Auto, Popularity, Item-CF hoặc MF), liked và excluded (mảng thể loại), title (chuỗi), different (boolean). "
+            "Để method là Auto trừ khi người dùng yêu cầu rõ một thuật toán (ví dụ 'popu' là Popularity). "
+            "Nếu chỉ muốn loại trừ thì để liked rỗng. "
+            f"Chỉ dùng thể loại từ danh sách: {', '.join(genres)}."
         )
         request_body = {
-            "model": model, "response_format": {"type": "json_object"}, "max_completion_tokens": 850,
+            "model": model, "response_format": {"type": "json_object"}, "max_completion_tokens": 1200,
             "messages": [{"role": "system", "content": guide},
                          *(turn.model_dump() for turn in history), {"role": "user", "content": message}],
         }
@@ -154,6 +179,9 @@ def groq_plan(message, history, genres):
         with urlopen(request, timeout=12) as response:
             result = json.loads(response.read(128_001))
         return ChatPlan.model_validate_json(result["choices"][0]["message"]["content"])
+    except HTTPError as error:
+        _LOG.warning("Groq movie chat unavailable (HTTP %s)", error.code)
+        return None
     except (KeyError, IndexError, TypeError, ValueError, OSError) as error:
         _LOG.warning("Groq movie chat unavailable (%s)", type(error).__name__)
         return None
@@ -161,28 +189,49 @@ def groq_plan(message, history, genres):
         _GROQ_SLOTS.release()
 
 
-def rank_movies(method, ratings, allowed, base, cf, mf, limit=5):
-    positive = any(rating >= 4 for rating in ratings.values())
-    if method == "Auto":
-        method = "Item-CF" if positive and cf is not None else "Popularity"
-    model = cf if method == "Item-CF" else mf if method == "MF" else None
-    known = {mid: value for mid, value in ratings.items() if model is not None and mid in model.baseline.movie_index}
+def _personal_order(method, model, ratings, allowed):
+    if model is None:
+        return []
+    known = {mid: rating for mid, rating in ratings.items() if mid in model.baseline.movie_index}
     if not known:
-        ids, _ = base.recommend(-1, set(ratings), limit, "Popularity", allowed)
-        return ids.tolist(), "Popularity"
+        return []
     if method == "Item-CF":
-        scores, _ = cf.score_profile(known)
+        scores, _ = model.score_profile(known)
     else:
-        indices = [mf.baseline.movie_index[mid] for mid in known]
+        indices = [model.baseline.movie_index[mid] for mid in known]
         # Fit only the new user's bias and embedding against the existing movie factors.
-        design = np.column_stack((np.ones(len(indices)), mf.movie_embeddings[indices]))
-        residual = np.asarray(list(known.values())) - mf.mean - mf.movie_bias[indices]
+        design = np.column_stack((np.ones(len(indices)), model.movie_embeddings[indices]))
+        residual = np.asarray(list(known.values())) - model.mean - model.movie_bias[indices]
         fitted = np.linalg.solve(design.T @ design + np.eye(design.shape[1]), design.T @ residual)
-        scores = mf.mean + mf.movie_bias + fitted[0] + mf.movie_embeddings @ fitted[1:]
+        scores = model.mean + model.movie_bias + fitted[0] + model.movie_embeddings @ fitted[1:]
     ranked = [(float(score), int(mid)) for mid, score in zip(model.movies, scores)
               if mid in allowed and mid not in ratings]
     ranked.sort(key=lambda item: (-item[0], item[1]))
-    return [mid for _, mid in ranked[:limit]], method
+    return [mid for _, mid in ranked]
+
+
+def rank_movies(method, ratings, allowed, base, cf, mf, limit=5):
+    models = {"Item-CF": cf, "MF": mf}
+    if method in models:
+        ranked = _personal_order(method, models[method], ratings, allowed)
+        if ranked:
+            return ranked[:limit], method
+    cutoff = max(limit, len(allowed)) if method == "Auto" else limit
+    popular, _ = base.recommend(-1, set(ratings), cutoff, "Popularity", allowed)
+    if method != "Auto" or not ratings:
+        return popular[:limit].tolist(), "Popularity"
+
+    orders = {name: _personal_order(name, model, ratings, allowed) for name, model in models.items()}
+    active = [name for name, ranking in orders.items() if ranking]
+    if not active:
+        return popular[:limit].tolist(), "Popularity"
+    # Fuse ranks so the popularity counts and the two predicted score scales are comparable.
+    combined = Counter()
+    for ranking in (popular.tolist(), *(orders[name] for name in active)):
+        for position, mid in enumerate(ranking, 1):
+            combined[mid] += 1 / (20 + position)
+    ranked = sorted(combined, key=lambda mid: (-combined[mid], mid))
+    return ranked[:limit], " + ".join(["Popularity", *active])
 
 
 def low_rated_genres(ratings, genres_for):
