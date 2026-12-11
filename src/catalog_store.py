@@ -4,12 +4,15 @@ import json
 import math
 import re
 import sqlite3
+from collections import Counter, defaultdict
+from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urlsplit
 
 
 ROOT = Path(__file__).resolve().parents[1]
 DB = ROOT / "data/catalog.sqlite3"
+MOVIES_CSV = ROOT / "data/processed/movies.csv"
 
 
 def clean_url(value):
@@ -32,14 +35,32 @@ def title_key(title):
     return re.sub(r"[^\w]+", " ", title).strip()
 
 
-def match_movielens(movie, path=None):
-    path = path or ROOT / "data/processed/movies.csv"
-    if not path.exists() or movie.get("type") != "single":
-        return None
+def title_year(title, fallback=None):
+    match = re.search(r"\((\d{4})\)\s*$", title)
+    year = match[1] if match else str(fallback).strip()
+    return int(year) if year.isascii() and year.isdigit() and len(year) == 4 else None
+
+
+@lru_cache(maxsize=4)
+def movielens_index(path, version):
+    index = defaultdict(list)
     with path.open(encoding="utf-8-sig", newline="") as handle:
-        candidates = [int(row["movie_id"]) for row in csv.DictReader(handle)
-                      if str(row["release_year"]) == str(movie.get("year"))
-                      and title_key(row["title"]) == title_key(movie.get("origin_name", ""))]
+        for row in csv.DictReader(handle):
+            title = row["title"]
+            year = title_year(title, row["release_year"])
+            index[(title_key(title), year)].append(int(row["movie_id"]))
+    return index
+
+
+def match_movielens(movie, path=None):
+    path = path or MOVIES_CSV
+    if movie.get("type") != "single" or not path.exists():
+        return None
+    title = movie.get("origin_name") or movie.get("name", "")
+    year = title_year("", movie.get("year")) or title_year(title)
+    if not title or year is None:
+        return None
+    candidates = movielens_index(path, path.stat().st_mtime_ns).get((title_key(title), year), ())
     return candidates[0] if len(candidates) == 1 else None
 
 
@@ -106,11 +127,23 @@ def connect(path):
     return db
 
 
-def save(payload, path=DB):
+def save(payload, path=DB, *, movielens_id=None, skip_linked=False):
     record = normalize(payload)
     db = connect(path)
     try:
         with db:
+            db.execute("BEGIN IMMEDIATE")
+            if skip_linked and db.execute("SELECT 1 FROM catalog WHERE movielens_id=?",
+                                          (record["movielens_id"],)).fetchone():
+                return None
+            if movielens_id is not None:
+                record.update(movielens_id=movielens_id, movielens_manual=True)
+            else:
+                old = db.execute("SELECT payload FROM catalog WHERE id=?", (record["key"],)).fetchone()
+                if old and (existing := json.loads(old[0])).get("movielens_manual"):
+                    if skip_linked:
+                        return None
+                    record.update(movielens_id=existing["movielens_id"], movielens_manual=True)
             db.execute("INSERT INTO catalog VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET movielens_id=excluded.movielens_id, payload=excluded.payload",
                        (record["key"], record["movielens_id"], json.dumps(record, ensure_ascii=False)))
     except sqlite3.IntegrityError:
@@ -120,9 +153,67 @@ def save(payload, path=DB):
     return record
 
 
+def refresh_catalog_links(path=DB):
+    if not path.exists() or not MOVIES_CSV.exists():
+        return
+    db = connect(path)
+    try:
+        with db:
+            db.execute("BEGIN IMMEDIATE")
+            records = [json.loads(payload) for (payload,) in db.execute("SELECT payload FROM catalog")]
+            manual = {record["movielens_id"] for record in records if record.get("movielens_manual")}
+            automatic = [(record, match_movielens(record["movie"])) for record in records
+                         if not record.get("movielens_manual")]
+            counts = Counter(movie_id for _, movie_id in automatic)
+            updates = []
+            for record, movie_id in automatic:
+                if movie_id in manual or counts[movie_id] > 1:
+                    movie_id = None
+                if record["movielens_id"] != movie_id:
+                    record["movielens_id"] = movie_id
+                    updates.append((movie_id, json.dumps(record, ensure_ascii=False), record["key"]))
+            db.executemany("UPDATE catalog SET movielens_id=NULL WHERE id=?", ((key,) for _, _, key in updates))
+            db.executemany("UPDATE catalog SET movielens_id=?, payload=? WHERE id=?", updates)
+    finally:
+        db.close()
+
+
 def load(path=DB):
     db = connect(path)
     try:
         return [json.loads(row[0]) for row in db.execute("SELECT payload FROM catalog ORDER BY rowid DESC")]
+    finally:
+        db.close()
+
+
+def load_library(path=DB):
+    if not path.exists():
+        return []
+    db = sqlite3.connect(path, timeout=10)
+    try:
+        tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if "catalog" not in tables:
+            return []
+        query = "SELECT payload, 0, 0 FROM catalog ORDER BY rowid DESC"
+        if "catalog_visibility" in tables:
+            query = """SELECT c.payload, COALESCE(v.featured, 0), COALESCE(v.hidden, 0)
+                       FROM catalog c LEFT JOIN catalog_visibility v ON c.id=v.id ORDER BY c.rowid DESC"""
+        return [dict(json.loads(payload), featured=bool(featured), hidden=bool(hidden))
+                for payload, featured, hidden in db.execute(query)]
+    finally:
+        db.close()
+
+
+def set_visibility(key, featured, hidden, path=DB):
+    db = connect(path)
+    try:
+        with db:
+            if not db.execute("SELECT 1 FROM catalog WHERE id=?", (key,)).fetchone():
+                raise KeyError(key)
+            db.execute("""CREATE TABLE IF NOT EXISTS catalog_visibility (
+                id TEXT PRIMARY KEY, featured INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0)""")
+            db.execute("""INSERT INTO catalog_visibility VALUES (?, ?, ?)
+                          ON CONFLICT(id) DO UPDATE SET featured=excluded.featured, hidden=excluded.hidden""",
+                       (key, featured, hidden))
     finally:
         db.close()

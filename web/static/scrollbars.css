@@ -1,0 +1,39 @@
+:root {
+  --scrollbar-track: #e2e8f0;
+  --scrollbar-thumb: #7386a5;
+  --scrollbar-hover: #51698e;
+}
+
+:root:has(> body.watch-mode) {
+  --scrollbar-track: #101522;
+  --scrollbar-thumb: #627795;
+  --scrollbar-hover: #91a6c6;
+}
+
+.movie-dialog {
+  --scrollbar-track: #f5f8ff;
+  --scrollbar-thumb: #7386a5;
+  --scrollbar-hover: #51698e;
+  --scrollbar-end-gap: .7rem;
+}
+
+@media (forced-colors: none) {
+  ::-webkit-scrollbar { width: .7rem; height: .7rem; }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: var(--scrollbar-track); }
+  ::-webkit-scrollbar-track:vertical { margin-block: var(--scrollbar-end-gap, 0px); }
+  ::-webkit-scrollbar-track:horizontal { margin-inline: var(--scrollbar-end-gap, 0px); }
+  ::-webkit-scrollbar-button { display: none; }
+  ::-webkit-scrollbar-thumb {
+    border: .125rem solid transparent;
+    border-radius: 1rem;
+    background: var(--scrollbar-thumb) padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover { background-color: var(--scrollbar-hover); }
+
+  @supports not selector(::-webkit-scrollbar) {
+    :where(*) {
+      scrollbar-width: thin;
+      scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    }
+  }
+}

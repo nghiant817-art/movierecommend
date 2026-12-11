@@ -79,6 +79,7 @@ def main():
         "timestamp_start_utc": str(pd.to_datetime(ratings.timestamp.min(), unit="s", utc=True)),
         "timestamp_end_utc": str(pd.to_datetime(ratings.timestamp.max(), unit="s", utc=True)),
         "missing_release_year": int(movies.release_year.isna().sum()),
+        "movies_sha256": hashlib.sha256((processed / "movies.csv").read_bytes()).hexdigest(),
         "archive_sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
         "source_url": "https://files.grouplens.org/datasets/movielens/ml-100k.zip",
         "redistribution": "README requires separate permission. Do not include raw or processed data in deliverable ZIP.",

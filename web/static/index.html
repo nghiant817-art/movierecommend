@@ -4,19 +4,17 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>CineMatch · Gợi ý phim cho bạn</title>
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
-<script src="https://cdn.tailwindcss.com"></script>
-<script>
-tailwind.config = { theme: { extend: { colors: { primary: "#3B82F6" }, fontFamily: { display: ["Space Grotesk", "sans-serif"] } } } };
-</script>
+<link rel="stylesheet" href="/static/site.css" />
+<link rel="stylesheet" href="/static/scrollbars.css" />
+<link rel="stylesheet" href="/static/navigation.css?v=movie-request" />
+<link rel="stylesheet" href="/static/watch.css?v=pick-grid" />
+<link rel="stylesheet" href="/static/home.css?v=benefit-diagonal" />
+<link rel="stylesheet" href="/static/movie-detail.css" />
+<link rel="stylesheet" href="/static/footer.css?v=movie-request" />
 <style>
-body { font-family: "Space Grotesk", sans-serif; background: #e2e8f0; color: #1e293b; }
+body { font-family: system-ui, "Segoe UI", sans-serif; background: #e2e8f0; color: #1e293b; }
 body::before { content: ""; position: fixed; inset: 0; z-index: -1;
   background: radial-gradient(circle at 12% 0%, #dbeafe 0, transparent 42%), radial-gradient(circle at 92% 8%, #e0e7ff 0, transparent 36%), #e2e8f0; }
-.material-symbols-outlined { font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24; }
 .glass { background: rgba(255,255,255,.78); backdrop-filter: blur(12px); }
 .reveal { animation: rise .7s cubic-bezier(.22,1,.36,1) both; }
 @keyframes rise { from { opacity: 0; transform: translateX(-40px); } to { opacity: 1; transform: none; } }
@@ -26,33 +24,70 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1;
 .star:hover { transform: scale(1.2); }
 .star.on { color: #f59e0b; }
 .poster { aspect-ratio: 2/3; }
-.tab-btn { transition: transform .2s, box-shadow .2s, border-color .2s; }
-.tab-btn:hover { transform: scale(1.04); box-shadow: 0 0 18px rgba(59,130,246,.28); }
-.tab-btn.active { background: #3b82f6; color: #fff; box-shadow: 0 10px 20px -3px rgba(59,130,246,.35); }
+.tab-btn { flex: 0 0 auto; transition: background-color .18s, color .18s; }
+.tab-btn:hover:not(.active) { background: #3b82f61a; }
+.tab-btn.active { background: #3b82f6; color: #fff; }
+.tab-btn:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
 .btn-glow { transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
 .btn-glow:hover { transform: scale(1.05); box-shadow: 0 0 20px rgba(59,130,246,.42), 0 10px 20px -6px rgba(15,23,42,.2); }
 .view { display: none; } .view.active { display: block; }
 .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+@media (max-width: 420px) {
+  #stats { gap: .5rem; }
+  #stats > div { padding: .65rem .35rem; }
+  #stats .text-3xl { font-size: 1.35rem; }
+}
 </style>
 </head>
 <body class="min-h-screen antialiased overflow-x-hidden">
 
 <!-- Thanh điều hướng -->
 <header class="sticky top-0 z-40 glass border-b border-slate-300">
-  <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-    <a href="#" onclick="show('home');return false" class="flex items-center gap-2 font-bold text-xl">
-      <span class="material-symbols-outlined text-primary text-3xl">movie</span> CineMatch
+  <div class="header-row mx-auto">
+    <button id="site-menu-toggle" class="site-menu-button" type="button" aria-label="Mở menu" aria-expanded="false" aria-controls="site-menu">
+      <span class="site-menu-bars" aria-hidden="true"></span>
+    </button>
+    <a href="#" onclick="show('home');return false" class="header-brand flex items-center gap-2 font-bold text-xl">
+      <span class="ui-icon text-primary text-3xl">&#127916;</span> CineMatch
     </a>
-    <nav class="flex gap-1 text-sm font-semibold overflow-x-auto">
-      <button class="tab-btn px-4 py-2 rounded-xl whitespace-nowrap" data-tab="home" onclick="show('home')">Trang chủ</button>
-      <button class="tab-btn px-4 py-2 rounded-xl whitespace-nowrap" data-tab="pick" onclick="show('pick')">Gợi ý cho tôi</button>
-      <button class="tab-btn px-4 py-2 rounded-xl whitespace-nowrap" data-tab="watch" onclick="show('watch')">Xem phim</button>
-      <button class="tab-btn px-4 py-2 rounded-xl whitespace-nowrap" data-tab="sample" onclick="show('sample')">Người dùng mẫu</button>
-      <button class="tab-btn px-4 py-2 rounded-xl whitespace-nowrap" data-tab="compare" onclick="show('compare')">So sánh mô hình</button>
-    </nav>
-    <div id="auth-bar" class="shrink-0"></div>
+    <div id="header-links">
+      <nav class="main-nav text-sm font-semibold" aria-label="Điều hướng chính">
+        <button class="tab-btn py-2 rounded-xl whitespace-nowrap" data-tab="home" onclick="show('home')">Trang chủ</button>
+        <button class="tab-btn py-2 rounded-xl whitespace-nowrap" data-tab="watch" onclick="show('watch')">Xem phim</button>
+        <button class="tab-btn py-2 rounded-xl whitespace-nowrap" data-tab="sample" data-admin-tab hidden onclick="show('sample')">Người dùng mẫu</button>
+        <button class="tab-btn py-2 rounded-xl whitespace-nowrap" data-tab="compare" data-admin-tab hidden onclick="show('compare')">So sánh mô hình</button>
+        <button class="tab-btn py-2 rounded-xl whitespace-nowrap" data-tab="pick" onclick="show('pick')">Gợi ý cho tôi</button>
+        <button class="tab-btn py-2 rounded-xl whitespace-nowrap" data-tab="saved" onclick="show('saved')">Phim đã lưu</button>
+      </nav>
+      <div id="auth-bar"></div>
+    </div>
   </div>
+  <nav id="watch-menu" aria-label="Danh mục phim" hidden>
+    <div class="watch-menu-inner">
+      <button type="button" data-watch-menu-kind="" aria-pressed="true">Tất cả</button>
+      <button type="button" data-watch-menu-kind="single" aria-pressed="false">Phim lẻ</button>
+      <button type="button" data-watch-menu-kind="series" aria-pressed="false">Phim bộ</button>
+      <select id="watch-menu-genre" aria-label="Lọc theo thể loại" disabled>
+        <option value="">Thể loại ▾</option>
+      </select>
+      <div id="watch-menu-quick" class="watch-menu-quick"></div>
+      <form id="watch-menu-search" class="watch-menu-search" role="search" aria-label="Tìm trong thư viện phim">
+        <input id="watch-menu-query" type="search" maxlength="100" placeholder="Tên Việt hoặc tên gốc" aria-label="Tên phim">
+        <button type="submit">Tìm phim</button>
+      </form>
+    </div>
+  </nav>
 </header>
+
+<dialog id="site-menu" aria-labelledby="site-menu-title">
+  <div class="site-menu-panel">
+    <div class="site-menu-heading">
+      <h2 id="site-menu-title">Menu CineMatch</h2>
+      <button id="site-menu-close" class="site-menu-button" type="button" aria-label="Đóng menu" autofocus><span aria-hidden="true">×</span></button>
+    </div>
+    <div id="site-menu-links"></div>
+  </div>
+</dialog>
 
 <main class="max-w-6xl mx-auto px-4 py-8">
 
@@ -69,67 +104,188 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1;
       Chọn vài bộ phim bạn đã xem và chấm sao. CineMatch sẽ gợi ý những phim hợp gu bạn nhất — không cần đăng ký, không cần biết kỹ thuật.
     </p>
     <button onclick="show('pick')" class="reveal bg-primary hover:opacity-90 text-white font-bold py-4 px-10 rounded-xl shadow-lg shadow-primary/20 transition hover:-translate-y-1 text-lg inline-flex items-center gap-2" style="animation-delay:.3s">
-      <span class="material-symbols-outlined">auto_awesome</span> Bắt đầu ngay
+      <span class="ui-icon">&#10022;</span> Bắt đầu ngay
     </button>
+    <p><a href="/watch" class="font-bold text-primary hover:underline">Mở thư viện phim</a></p>
   </div>
-  <div class="grid md:grid-cols-3 gap-6 mt-6" id="steps">
-    <div class="reveal bg-white border border-slate-300 rounded-3xl p-8 text-center shadow-xl shadow-black/5">
-      <div class="bg-blue-50 p-4 rounded-full inline-flex mb-4"><span class="material-symbols-outlined text-4xl text-primary">thumb_up</span></div>
-      <h3 class="font-bold text-xl mb-2">1. Chọn phim bạn thích</h3><p class="text-slate-600 text-sm">Bấm vào các phim bạn đã xem và chấm từ 1 đến 5 sao.</p></div>
-    <div class="reveal bg-white border border-slate-300 rounded-3xl p-8 text-center shadow-xl shadow-black/5" style="animation-delay:.1s">
-      <div class="bg-blue-50 p-4 rounded-full inline-flex mb-4"><span class="material-symbols-outlined text-4xl text-primary">auto_awesome</span></div>
-      <h3 class="font-bold text-xl mb-2">2. Nhận gợi ý</h3><p class="text-slate-600 text-sm">Hệ thống tìm những phim người có gu giống bạn đã đánh giá cao.</p></div>
-    <div class="reveal bg-white border border-slate-300 rounded-3xl p-8 text-center shadow-xl shadow-black/5" style="animation-delay:.2s">
-      <div class="bg-blue-50 p-4 rounded-full inline-flex mb-4"><span class="material-symbols-outlined text-4xl text-primary">play_circle</span></div>
-      <h3 class="font-bold text-xl mb-2">3. Xem chi tiết &amp; xem phim</h3><p class="text-slate-600 text-sm">Bấm vào phim để đọc nội dung, xem trailer và các tập (nếu có nguồn phát).</p></div>
-  </div>
+  <ol id="steps" class="home-steps" aria-label="Ba bước tìm phim">
+    <li class="home-step">
+      <button id="home-step-start" class="home-step-hit" type="button" aria-label="Bước 1: Chọn phim bạn thích, mở Gợi ý cho tôi"></button>
+      <img class="home-preview" src="/static/images/home-step-1.png" alt="" width="1752" height="2336" loading="lazy" decoding="async">
+      <h3>1. Chọn phim bạn thích</h3>
+      <p>Bấm vào các phim bạn đã xem và chấm từ 1 đến 5 sao.</p>
+    </li>
+    <li class="home-step">
+      <img class="home-preview" src="/static/images/home-step-2.png" alt="" width="1752" height="2336" loading="lazy" decoding="async">
+      <h3>2. Nhận gợi ý</h3>
+      <p>Hệ thống tìm những phim người có gu giống bạn đã đánh giá cao.</p>
+    </li>
+    <li class="home-step">
+      <img class="home-preview" src="/static/images/home-step-3.png" alt="" width="1752" height="2336" loading="lazy" decoding="async">
+      <h3>3. Xem chi tiết &amp; xem phim</h3>
+      <p>Bấm vào phim để đọc nội dung, xem trailer và các tập (nếu có nguồn phát).</p>
+    </li>
+  </ol>
   <div class="grid grid-cols-3 gap-4 mt-8 text-center" id="stats"></div>
+  <section class="home-benefits" aria-labelledby="home-benefits-title">
+    <h2 id="home-benefits-title">CineMatch giúp bạn</h2>
+    <ul class="home-benefit-grid">
+      <li class="home-benefit home-benefit-featured">
+        <div>
+          <h3>Tìm phim hợp gu</h3>
+          <p>Chấm sao cho những phim đã xem để nhận gợi ý dựa trên sở thích của bạn.</p>
+        </div>
+        <img class="home-benefit-art" src="/static/images/benefit-personal-picks.webp" alt="" width="512" height="512" loading="lazy" decoding="async">
+      </li>
+      <li class="home-benefit">
+        <div>
+          <h3>Tìm phim theo tên gốc</h3>
+          <p>Tìm bằng tên Việt hoặc tên gốc, rồi lọc theo thể loại, quốc gia hoặc năm.</p>
+        </div>
+        <img class="home-benefit-art" src="/static/images/benefit-title-search.webp" alt="" width="512" height="512" loading="lazy" decoding="async">
+      </li>
+      <li class="home-benefit">
+        <div>
+          <h3>Lưu phim để xem sau</h3>
+          <p>Gom phim muốn xem vào danh sách riêng và mở lại khi đăng nhập.</p>
+        </div>
+        <img class="home-benefit-art" src="/static/images/benefit-watchlist.webp" alt="" width="512" height="512" loading="lazy" decoding="async">
+      </li>
+      <li class="home-benefit">
+        <div>
+          <h3>Mở lại tập gần đây</h3>
+          <p>Xem lịch sử để tìm lại phim và tập bạn đã mở.</p>
+        </div>
+        <img class="home-benefit-art" src="/static/images/benefit-recent-episode.webp" alt="" width="512" height="512" loading="lazy" decoding="async">
+      </li>
+      <li class="home-benefit">
+        <div>
+          <h3>Yêu cầu phim còn thiếu</h3>
+          <p>Gửi tên phim cho quản trị viên để họ kiểm tra và cân nhắc bổ sung.</p>
+        </div>
+        <img class="home-benefit-art" src="/static/images/benefit-request-film.webp" alt="" width="512" height="512" loading="lazy" decoding="async">
+      </li>
+    </ul>
+  </section>
 </section>
 
 <!-- GỢI Ý CHO TÔI -->
 <section id="view-pick" class="view">
   <div class="mb-6">
-    <h2 class="text-3xl font-black">Bước 1 · Chọn phim bạn đã xem</h2>
+    <h2 id="pick-title" tabindex="-1" class="text-3xl font-black">Bước 1 · Chọn phim bạn đã xem</h2>
     <p class="text-slate-600">Bấm vào số sao dưới mỗi phim để chấm điểm (nên chấm ít nhất 5 phim). Bấm lại cùng số sao để bỏ chấm.</p>
   </div>
   <div class="bg-white border border-slate-300 rounded-3xl p-4 md:p-5 shadow-xl shadow-black/5 flex flex-wrap gap-3 items-center mb-5">
-    <div class="flex-1 min-w-[200px] relative"><span class="material-symbols-outlined absolute left-3 top-2.5 text-slate-400">search</span>
+    <div class="flex-1 min-w-[200px] relative"><span class="ui-icon absolute left-3 top-2.5 text-slate-400">&#8981;</span>
       <input id="q" placeholder="Tìm phim theo tên (tiếng Anh)…" class="w-full pl-11 pr-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-primary" /></div>
     <select id="genre" class="py-2.5 px-3 rounded-xl border border-slate-300"><option value="">Tất cả thể loại</option></select>
+    <label class="inline-flex items-center gap-2 text-sm font-semibold"><input id="with-poster" type="checkbox" checked> Chỉ hiện phim có poster</label>
     <div class="font-semibold text-sm px-3 py-2 rounded-xl bg-blue-50 text-blue-700">Đã chấm: <span id="rated-count">0</span> phim</div>
-    <button onclick="clearRatings()" class="text-sm font-semibold text-slate-500 hover:text-red-500 px-2">Xóa hết</button>
+    <button id="clear-ratings" onclick="clearRatings()" class="text-sm font-semibold text-slate-500 hover:text-red-500 px-2 disabled:opacity-50">Xóa hết</button>
   </div>
-  <div id="movie-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4"></div>
-  <div class="text-center mt-6"><button id="more" onclick="loadMovies(false)" class="px-6 py-3 rounded-xl bg-white border border-slate-300 font-bold hover:border-primary hover:text-primary transition">Xem thêm phim</button></div>
+  <p id="rating-status" role="status" class="text-sm text-slate-600 mb-3"></p>
+  <p id="save-status" role="status" class="text-sm text-slate-600"></p>
+  <p id="movie-status" role="status" class="text-sm text-slate-600 mb-2"></p>
+  <div id="pick-catalog">
+    <div id="movie-grid" class="watch-rail pick-rail" aria-label="Phim để chấm điểm"></div>
+    <div class="pick-layout-controls text-center">
+      <button id="pick-layout" type="button" aria-controls="movie-grid" aria-expanded="false" class="px-6 py-3 rounded-xl bg-white border border-slate-300 font-bold hover:border-primary hover:text-primary transition" hidden>Xem thêm phim</button>
+    </div>
+    <div class="pick-page-controls text-center mt-4">
+      <button id="more" type="button" onclick="loadMovies(false)" class="px-6 py-3 rounded-xl bg-white border border-slate-300 font-bold hover:border-primary hover:text-primary transition" hidden>Tải thêm phim</button>
+    </div>
+  </div>
 
   <div class="sticky bottom-4 mt-8 z-30">
     <div class="glass border border-slate-300 rounded-2xl shadow-xl p-4 flex flex-wrap items-center gap-3 justify-between">
       <span id="pick-hint" class="text-sm text-slate-600">Hãy chấm điểm vài phim để nhận gợi ý riêng.</span>
       <div class="flex items-center gap-3">
         <select id="k" class="py-2 px-3 rounded-xl border border-slate-300 text-sm"><option value="5">5 phim</option><option value="10" selected>10 phim</option><option value="20">20 phim</option></select>
-        <button onclick="getRecs()" class="bg-primary text-white font-bold py-3 px-8 rounded-xl shadow-lg shadow-primary/20 hover:-translate-y-0.5 transition inline-flex items-center gap-2">
-          <span class="material-symbols-outlined">auto_awesome</span> Gợi ý cho tôi</button>
+        <button id="get-recs" onclick="getRecs()" class="bg-primary text-white font-bold py-3 px-8 rounded-xl shadow-lg shadow-primary/20 hover:-translate-y-0.5 transition inline-flex items-center gap-2 disabled:opacity-50">
+          <span class="ui-icon">&#10022;</span> Gợi ý cho tôi</button>
       </div>
     </div>
   </div>
   <div id="recs-box" class="mt-10 hidden">
     <h2 class="text-3xl font-black mb-1">Bước 2 · Dành riêng cho bạn</h2>
     <p id="recs-note" class="text-slate-600 mb-5"></p>
-    <div id="recs" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"></div>
+    <p id="recs-status" role="status" class="text-sm text-slate-600"></p>
+    <div id="recs" class="watch-rail pick-rail" aria-label="Phim được gợi ý"></div>
   </div>
 </section>
 
+<section id="view-saved" class="view" aria-labelledby="saved-title">
+  <h2 id="saved-title" class="text-3xl font-black mb-3">Phim đã lưu</h2>
+  <p id="saved-status" class="text-slate-600" role="status"></p>
+  <a id="saved-login" href="/login" class="font-bold text-primary underline" hidden>Đăng nhập để xem danh sách</a>
+  <div id="saved-grid" class="watch-grid saved-grid"></div>
+</section>
+
 <!-- XEM PHIM -->
-<section id="view-watch" class="view">
-  <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
-    <h2 class="text-3xl font-black">Phim có thể xem ngay</h2>
-    <button id="btn-enrich" onclick="triggerEnrich()" class="hidden px-4 py-2 rounded-xl bg-white border border-slate-300 text-sm font-bold hover:border-primary hover:text-primary transition inline-flex items-center gap-1.5">
-      <span class="material-symbols-outlined text-base">sync</span> Tự động bổ sung phim
-    </button>
+<section id="view-watch" class="view watch-view" aria-label="Thư viện phim">
+  <div id="watch-hero" class="watch-hero">
+    <div class="watch-hero-copy">
+      <span class="watch-eyebrow">THƯ VIỆN CINEMATCH</span>
+      <h1 id="watch-title">Khám phá phim</h1>
+      <p id="watch-intro">Tìm phim lẻ, phim bộ và trailer trong thư viện.</p>
+      <div class="watch-actions">
+        <button id="watch-hero-open" type="button" class="watch-primary" hidden>Mở phim</button>
+        <a href="#watch-browse" class="watch-secondary">Duyệt thư viện</a>
+      </div>
+    </div>
   </div>
-  <p id="enrich-status" class="text-sm text-blue-700 font-semibold mb-2 hidden"></p>
-  <p class="text-slate-600 mb-5">Các phim dưới đây có sẵn nguồn phát từ nhà cung cấp bên ngoài. Cần có Internet; nguồn phát có thể thay đổi theo thời gian.</p>
-  <div id="watch-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"></div>
+  <div class="watch-body">
+    <p id="enrich-status" class="hidden" role="status"></p>
+    <section id="watch-featured-section" class="watch-section" hidden>
+      <div class="watch-heading"><h2>Phim nổi bật</h2><span id="watch-library-count"></span></div>
+      <div id="watch-featured" class="watch-rail"></div>
+    </section>
+    <section id="watch-recent-section" class="watch-section" hidden>
+      <div class="watch-heading"><h2>Đã mở gần đây</h2></div><div id="watch-recent" class="watch-rail"></div>
+      <div id="watch-recent-all" hidden>
+        <div class="watch-heading">
+          <h3 id="watch-history-title" tabindex="-1">Lịch sử xem</h3>
+          <button id="watch-history-close" type="button">Thu gọn</button>
+        </div>
+        <div id="watch-history-grid" class="watch-grid"></div>
+      </div>
+    </section>
+    <div class="watch-discover">
+      <div>
+        <section id="watch-series-section" class="watch-section" hidden>
+          <div class="watch-heading"><h2>Phim bộ mới thêm</h2><button type="button" data-watch-kind="series">Xem thêm</button></div>
+          <div id="watch-series" class="watch-rail"></div>
+        </section>
+        <section id="watch-singles-section" class="watch-section" hidden>
+          <div class="watch-heading"><h2>Phim lẻ mới thêm</h2><button type="button" data-watch-kind="single">Xem thêm</button></div>
+          <div id="watch-singles" class="watch-rail"></div>
+        </section>
+      </div>
+      <aside id="watch-popular-section" class="watch-section watch-ranking" hidden>
+        <div class="watch-heading"><h2>Nhiều lượt chấm</h2><span>TMDB</span></div>
+        <ol id="watch-popular"></ol>
+      </aside>
+    </div>
+    <section class="watch-section" id="watch-browse">
+      <div class="watch-heading"><h2 id="watch-browse-title" tabindex="-1">Duyệt thư viện</h2><span id="watch-result-count"></span></div>
+      <form id="watch-filter" class="watch-filter">
+        <label class="watch-search">Tìm phim<input name="q" type="search" maxlength="100" placeholder="Tên phim tiếng Việt hoặc tên gốc"></label>
+        <label>Loại phim<select name="kind"><option value="">Tất cả</option><option value="single">Phim lẻ</option><option value="series">Phim bộ</option></select></label>
+        <label>Thể loại<select name="genre"><option value="">Tất cả</option></select></label>
+        <label>Quốc gia<select name="country"><option value="">Tất cả</option></select></label>
+        <label>Năm<select name="year"><option value="">Tất cả</option></select></label>
+        <label>Sắp xếp<select name="sort"><option value="latest">Mới thêm</option><option value="popular">Lượt chấm TMDB</option><option value="title">Theo tên</option></select></label>
+        <label class="watch-check"><input name="available" type="checkbox"> Có nguồn phát</label>
+      </form>
+      <p id="watch-status" role="status"></p>
+      <div id="watch-grid" class="watch-grid"></div>
+      <button id="watch-more" type="button" class="watch-secondary" hidden>Xem thêm phim</button>
+    </section>
+    <section id="watch-saved-section" class="watch-section" hidden>
+      <div class="watch-heading"><h2>Danh sách của tôi</h2></div>
+      <p id="watch-saved-status" role="status"></p><div id="watch-saved" class="watch-rail"></div>
+    </section>
+  </div>
 </section>
 
 <!-- NGƯỜI DÙNG MẪU -->
@@ -140,17 +296,22 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1;
     <label class="text-sm font-semibold">Người dùng<select id="s-user" class="w-full mt-1 py-2.5 px-3 rounded-xl border border-slate-300 font-normal"></select></label>
     <label class="text-sm font-semibold">Phương pháp<select id="s-method" class="w-full mt-1 py-2.5 px-3 rounded-xl border border-slate-300 font-normal"></select></label>
     <label class="text-sm font-semibold">Số phim<select id="s-k" class="w-full mt-1 py-2.5 px-3 rounded-xl border border-slate-300 font-normal"><option>5</option><option selected>10</option><option>20</option></select></label>
-    <button onclick="sampleRecs()" class="self-end bg-primary text-white font-bold py-3 rounded-xl shadow-lg shadow-primary/20">Xem gợi ý</button>
+    <button id="s-submit" onclick="sampleRecs()" class="self-end bg-primary text-white font-bold py-3 rounded-xl shadow-lg shadow-primary/20" disabled>Xem gợi ý</button>
   </div>
-  <p id="s-help" class="text-sm text-slate-600 mb-4"></p>
+  <p id="s-help" role="status" class="text-sm text-slate-600 mb-4"></p>
   <div id="s-stats" class="text-sm font-semibold text-blue-700 mb-3"></div>
+  <details id="s-history" class="mb-5 rounded-xl border border-slate-300 bg-white p-4" hidden>
+    <summary id="s-history-title" class="cursor-pointer font-semibold"></summary>
+    <ul id="s-history-list" class="mt-2 max-h-64 overflow-auto divide-y text-sm"></ul>
+  </details>
   <div id="s-recs" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4"></div>
 </section>
 
 <!-- SO SÁNH MÔ HÌNH -->
 <section id="view-compare" class="view">
   <h2 class="text-3xl font-black">So sánh các phương pháp gợi ý</h2>
-  <p class="text-slate-600 mb-5">Kết quả đánh giá trên tập kiểm tra độc lập (cấu hình đã khóa trước khi đánh giá, không chỉnh theo kết quả).</p>
+  <p id="metrics-context" class="text-slate-600 mb-3"></p>
+  <p id="compare-status" role="status" class="text-sm text-slate-600 mb-2"></p>
   <div class="bg-white border border-slate-300 rounded-3xl p-5 shadow-xl shadow-black/5 overflow-x-auto mb-6">
     <table class="w-full text-sm text-left" id="metrics-table"></table>
   </div>
@@ -160,22 +321,99 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1;
   </div>
   <div class="bg-white border border-slate-300 rounded-3xl p-6 shadow-xl shadow-black/5 mt-6 space-y-3 text-sm text-slate-700 leading-relaxed">
     <h3 class="font-bold text-lg">Cách đọc kết quả</h3>
-    <p><b>RMSE</b> (càng thấp càng tốt): sai số khi dự đoán số sao. <b>Precision@K</b>: trong K phim gợi ý, bao nhiêu phim người dùng thực sự thích. <b>Recall@K</b>: trong số phim người dùng thích, hệ thống tìm lại được bao nhiêu.</p>
+    <p><b>RMSE warm</b> đo sai số dự đoán số sao. Popularity chỉ xếp hạng theo lượt thích nên RMSE là N/A. <b>Precision@K</b> đo tỷ lệ phim có nhãn thích trong K gợi ý. <b>Recall@K</b> đo tỷ lệ phim có nhãn thích mà hệ thống tìm lại được.</p>
     <p><b>Popularity</b> xếp theo số lượt thích, <b>Bias-only</b> dự đoán theo mức dễ/khó tính của người dùng và phim, <b>Item-CF</b> dùng các phim tương tự, <b>MF</b> (Matrix Factorization, huấn luyện bằng TensorFlow Recommenders) học đặc trưng ẩn của người dùng và phim.</p>
-    <p class="p-4 rounded-2xl bg-blue-50"><b>Lưu ý:</b> MF cho RMSE thấp nhất, nhưng khi xếp hạng Top-K thì Popularity lại cao nhất. Lý do hợp lý: MovieLens 100K nhỏ và lệch mạnh về các phim nổi tiếng; CF/MF được tối ưu để dự đoán số sao chứ không để xếp hạng.</p>
+    <p>Bảng này đánh giá Item-CF gốc. Bản gợi ý người mới có thể áp dụng thêm ưu tiên thể loại.</p>
+    <p id="metrics-summary" class="p-4 rounded-2xl bg-blue-50 empty:hidden"></p>
   </div>
 </section>
 </main>
 
-<footer class="text-center text-xs text-slate-500 py-8 px-4">
-  Dữ liệu: MovieLens 100K (GroupLens, University of Minnesota). Harper &amp; Konstan (2015), DOI 10.1145/2827872. Dữ liệu thu thập năm 1997–1998. Ảnh và video do bên cung cấp bên ngoài, không phải của CineMatch.
+<footer class="site-footer">
+  <div class="footer-columns">
+    <div>
+      <p class="footer-brand"><span aria-hidden="true">&#127916;</span> CineMatch</p>
+      <p>Chấm điểm phim đã xem và tìm phim hợp gu để xem tiếp.</p>
+    </div>
+    <nav aria-labelledby="footer-explore">
+      <h2 id="footer-explore">Khám phá</h2>
+      <ul>
+        <li><button type="button" onclick="show('watch')">Xem phim</button></li>
+        <li><button type="button" onclick="show('pick')">Gợi ý cho tôi</button></li>
+        <li><button type="button" onclick="show('saved')">Phim đã lưu</button></li>
+      </ul>
+    </nav>
+    <nav aria-labelledby="footer-about">
+      <h2 id="footer-about">Về CineMatch</h2>
+      <ul>
+        <li>
+          <details class="footer-about">
+            <summary>Giới thiệu</summary>
+            <p>CineMatch là dự án gợi ý phim dựa trên điểm bạn chấm cho các phim đã xem.</p>
+            <p><a href="https://grouplens.org/datasets/movielens/100k/">Dữ liệu MovieLens 100K</a> do GroupLens, University of Minnesota cung cấp. Tham khảo Harper &amp; Konstan (2015), DOI 10.1145/2827872.</p>
+            <p>Ảnh và video đến từ các nhà cung cấp bên ngoài.</p>
+          </details>
+        </li>
+        <li><button type="button" onclick="show('home'); document.querySelector('#steps').scrollIntoView({behavior: 'smooth'})">Cách CineMatch gợi ý phim</button></li>
+        <li><button id="footer-report" type="button">Báo lỗi phim</button></li>
+      </ul>
+    </nav>
+  </div>
 </footer>
 
 <!-- MODAL CHI TIẾT -->
-<div id="modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50" onclick="if(event.target===this)closeModal()">
-  <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 md:p-8 shadow-2xl relative" id="modal-body"></div>
-</div>
+<dialog id="modal" class="movie-dialog" aria-labelledby="movie-dialog-title">
+  <div class="movie-dialog-shell">
+    <button id="movie-dialog-close" class="movie-dialog-close" type="button" aria-label="Đóng" autofocus></button>
+    <div id="modal-body"></div>
+  </div>
+</dialog>
 
-<script src="/static/app.js"></script>
+<dialog id="report-dialog" class="feedback-dialog" aria-labelledby="report-title">
+  <div class="report-panel">
+    <div class="report-heading">
+      <h2 id="report-title">Báo lỗi phim</h2>
+      <button type="button" class="site-menu-button" id="report-close" aria-label="Đóng báo lỗi"><span aria-hidden="true">×</span></button>
+    </div>
+    <p id="report-movie" hidden></p>
+    <a id="report-login" href="/login" class="font-bold text-primary underline" hidden>Đăng nhập để gửi báo lỗi</a>
+    <form id="report-form" class="feedback-form">
+      <label for="report-category">Loại lỗi</label>
+      <select id="report-category" name="category">
+        <option>Nguồn phát</option>
+        <option>Ảnh hoặc poster</option>
+        <option>Thông tin phim</option>
+        <option>Lỗi khác</option>
+      </select>
+      <label for="report-details">Mô tả lỗi</label>
+      <textarea id="report-details" name="details" rows="4" maxlength="1000"></textarea>
+      <button type="submit" class="report-submit">Gửi báo lỗi</button>
+    </form>
+    <p id="report-status" class="feedback-status" role="status"></p>
+  </div>
+</dialog>
+
+<dialog id="movie-request-dialog" class="feedback-dialog" aria-labelledby="movie-request-title">
+  <div class="report-panel">
+    <div class="report-heading">
+      <h2 id="movie-request-title">Yêu cầu phim</h2>
+      <button type="button" class="site-menu-button" id="movie-request-close" aria-label="Đóng yêu cầu phim"><span aria-hidden="true">×</span></button>
+    </div>
+    <a id="movie-request-login" href="/login" class="font-bold text-primary underline" hidden>Đăng nhập để gửi yêu cầu</a>
+    <form id="movie-request-form" class="feedback-form">
+      <label for="movie-request-name">Tên phim</label>
+      <input id="movie-request-name" name="title" required maxlength="150" placeholder="Tên Việt hoặc tên gốc">
+      <label for="movie-request-year">Năm phát hành (tùy chọn)</label>
+      <input id="movie-request-year" name="year" type="number" min="1888" max="2100" step="1">
+      <label for="movie-request-details">Ghi chú (tùy chọn)</label>
+      <textarea id="movie-request-details" name="details" rows="3" maxlength="1000"></textarea>
+      <button type="submit" class="report-submit">Gửi yêu cầu</button>
+    </form>
+    <p id="movie-request-status" class="feedback-status" role="status"></p>
+  </div>
+</dialog>
+
+<script src="/static/app.js?v=movie-request"></script>
+<script src="/static/watch.js?v=poster-filter"></script>
 </body>
 </html>

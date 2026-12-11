@@ -4,14 +4,10 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Đăng nhập · CineMatch</title>
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
-<script src="https://cdn.tailwindcss.com"></script>
-<script>tailwind.config = { theme: { extend: { colors: { primary: "#3B82F6" }, fontFamily: { display: ["Space Grotesk", "sans-serif"] } } } };</script>
+<link rel="stylesheet" href="/static/site.css" />
+<link rel="stylesheet" href="/static/scrollbars.css" />
 <style>
-body { font-family: "Space Grotesk", sans-serif; background: radial-gradient(circle at 15% 0%, #dbeafe 0, transparent 42%), radial-gradient(circle at 90% 10%, #e0e7ff 0, transparent 36%), #e2e8f0; color: #1e293b; }
+body { font-family: system-ui, "Segoe UI", sans-serif; background: radial-gradient(circle at 15% 0%, #dbeafe 0, transparent 42%), radial-gradient(circle at 90% 10%, #e0e7ff 0, transparent 36%), #e2e8f0; color: #1e293b; }
 .btn-glow { transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
 .btn-glow:hover { transform: scale(1.03); box-shadow: 0 0 22px rgba(59,130,246,.42), 0 10px 20px -6px rgba(15,23,42,.2); }
 </style>
@@ -20,7 +16,7 @@ body { font-family: "Space Grotesk", sans-serif; background: radial-gradient(cir
 <div class="w-full max-w-md bg-white border border-slate-300 rounded-3xl p-7 md:p-9 shadow-2xl">
   <div class="flex items-center justify-between mb-6">
     <a href="/" class="inline-flex items-center gap-2 font-bold text-xl text-slate-800 hover:text-primary transition">
-      <span class="material-symbols-outlined text-primary text-3xl">movie</span> CineMatch
+      <span class="ui-icon text-primary text-3xl">&#127916;</span> CineMatch
     </a>
     <a href="/" class="text-sm font-semibold text-slate-500 hover:text-primary">← Trang chủ</a>
   </div>
@@ -38,7 +34,7 @@ body { font-family: "Space Grotesk", sans-serif; background: radial-gradient(cir
         <label class="text-xs font-bold text-slate-600 uppercase">Mật khẩu</label>
         <div class="relative mt-1">
           <input id="pw" name="password" type="password" required placeholder="Nhập mật khẩu" class="w-full px-4 py-3 pr-11 rounded-xl border border-slate-300 focus:outline-none focus:border-primary" />
-          <button type="button" onclick="pw.type=pw.type==='password'?'text':'password'" class="material-symbols-outlined absolute right-3 top-3 text-slate-400 hover:text-slate-700">visibility</button>
+          <button type="button" onclick="pw.type=pw.type==='password'?'text':'password'" class="ui-icon absolute right-3 top-3 text-slate-400 hover:text-slate-700">&#128065;</button>
         </div>
       </div>
       <div class="flex justify-end"><button type="button" onclick="toggleRecover(true)" class="text-xs font-bold text-primary hover:underline">Quên mật khẩu?</button></div>
@@ -64,7 +60,7 @@ body { font-family: "Space Grotesk", sans-serif; background: radial-gradient(cir
   </div>
 </div>
 
-<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="/static/google-identity.js"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 let gCfg = { google_enabled: false, google_client_id: "" };
@@ -97,11 +93,11 @@ async function onGoogle(resp) {
   if (me.user) { location.href = "/"; return; }
   gCfg = await (await fetch("/api/auth/config")).json();
   const w = $("#g-wrap");
-  if (gCfg.google_enabled && window.google?.accounts?.id) {
+  if (gCfg.google_enabled && await loadGoogleIdentity()) {
     window.google.accounts.id.initialize({ client_id: gCfg.google_client_id, callback: onGoogle });
     window.google.accounts.id.renderButton(w, { theme: "outline", size: "large", width: 340, text: "continue_with" });
   } else {
-    w.innerHTML = `<button type="button" onclick="showGNote()" class="btn-glow w-full py-3 px-4 rounded-xl border border-slate-300 bg-white hover:border-primary font-bold text-sm flex items-center justify-center gap-2"><img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" class="w-5 h-5" alt=""/> Tiếp tục với Google</button>`;
+    w.innerHTML = `<button type="button" onclick="showGNote()" class="btn-glow w-full py-3 px-4 rounded-xl border border-slate-300 bg-white hover:border-primary font-bold text-sm flex items-center justify-center gap-2">Tiếp tục với Google</button>`;
   }
 })();
 function showGNote() {

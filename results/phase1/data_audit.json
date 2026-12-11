@@ -18,6 +18,7 @@
   "timestamp_start_utc": "1997-09-20 03:05:10+00:00",
   "timestamp_end_utc": "1998-04-22 23:10:38+00:00",
   "missing_release_year": 1,
+  "movies_sha256": "efcc3b3a11dc90704334891c0353984299ad46645eb1182068faf9b1fd1cc445",
   "archive_sha256": "50d2a982c66986937beb9ffb3aa76efe955bf3d5c6b761f4e3a7cd717c6a3229",
   "source_url": "https://files.grouplens.org/datasets/movielens/ml-100k.zip",
   "redistribution": "README requires separate permission. Do not include raw or processed data in deliverable ZIP.",

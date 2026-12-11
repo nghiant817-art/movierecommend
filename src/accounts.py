@@ -56,6 +56,17 @@ class Accounts:
                 CREATE TABLE IF NOT EXISTS watchlist (
                     user_id INTEGER NOT NULL REFERENCES users(id), movie_key TEXT NOT NULL,
                     payload TEXT NOT NULL, PRIMARY KEY(user_id,movie_key));
+                CREATE TABLE IF NOT EXISTS watch_history (
+                    user_id INTEGER NOT NULL REFERENCES users(id), movie_key TEXT NOT NULL,
+                    server TEXT NOT NULL, episode TEXT NOT NULL, watched_at REAL NOT NULL,
+                    PRIMARY KEY(user_id,movie_key));
+                CREATE TABLE IF NOT EXISTS movie_reports (
+                    id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id),
+                    movie_title TEXT NOT NULL, category TEXT NOT NULL, details TEXT NOT NULL,
+                    created REAL NOT NULL);
+                CREATE TABLE IF NOT EXISTS movie_requests (
+                    id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id),
+                    title TEXT NOT NULL, year INTEGER, details TEXT NOT NULL, created REAL NOT NULL);
             ''')
             cols = {r[1] for r in db.execute("PRAGMA table_info(users)")}
             if "google_sub" not in cols:
@@ -260,7 +271,8 @@ class Accounts:
     def watchlist(self, token):
         with self.connection() as db:
             user = self._user(db, token)
-            return {row[0]: json.loads(row[1]) for row in db.execute("SELECT movie_key,payload FROM watchlist WHERE user_id=?", (user["id"],))}
+            return {row[0]: json.loads(row[1]) for row in db.execute(
+                "SELECT movie_key,payload FROM watchlist WHERE user_id=? ORDER BY rowid DESC", (user["id"],))}
 
     def toggle_watch(self, token, key, record):
         with self.connection() as db:
@@ -275,3 +287,62 @@ class Accounts:
         with self.connection() as db:
             if self._user(db, token)["role"] != "admin":
                 raise ValueError("Chức năng này chỉ dành cho quản trị viên.")
+
+    def set_watch(self, token, key, saved, legacy_key=None):
+        with self.connection() as db:
+            user = self._user(db, token)
+            if saved:
+                db.execute("INSERT OR IGNORE INTO watchlist VALUES(?,?,?)", (user["id"], key, "{}"))
+            else:
+                db.execute("DELETE FROM watchlist WHERE user_id=? AND movie_key IN (?, ?)",
+                           (user["id"], key, legacy_key))
+
+    def add_movie_report(self, user_id, movie_title, category, details):
+        with self.connection() as db:
+            db.execute("INSERT INTO movie_reports (user_id, movie_title, category, details, created) VALUES (?, ?, ?, ?, ?)",
+                       (user_id, movie_title, category, details, time.time()))
+
+    def movie_reports(self):
+        with self.connection() as db:
+            return [dict(row) for row in db.execute(
+                "SELECT movie_title, category, details, created FROM movie_reports ORDER BY id DESC LIMIT 50")]
+
+    def add_movie_request(self, user_id, title, year, details):
+        with self.connection() as db:
+            db.execute("INSERT INTO movie_requests (user_id, title, year, details, created) VALUES (?, ?, ?, ?, ?)",
+                       (user_id, title, year, details, time.time()))
+
+    def movie_requests(self):
+        with self.connection() as db:
+            return [dict(row) for row in db.execute(
+                "SELECT title, year, details, created FROM movie_requests ORDER BY id DESC LIMIT 50")]
+
+    def watch_history(self, token):
+        with self.connection() as db:
+            user = self._user(db, token)
+            return [dict(row) for row in db.execute(
+                """SELECT movie_key, server, episode FROM watch_history
+                   WHERE user_id=? ORDER BY watched_at DESC LIMIT 30""", (user["id"],))]
+
+    def record_watch(self, token, key, server, episode):
+        with self.connection() as db:
+            user = self._user(db, token)
+            db.execute("""INSERT INTO watch_history VALUES (?,?,?,?,?)
+                          ON CONFLICT(user_id,movie_key) DO UPDATE SET server=excluded.server,
+                          episode=excluded.episode, watched_at=excluded.watched_at""",
+                       (user["id"], key, server, episode, time.time()))
+
+    def set_role(self, username, role):
+        if role not in ("member", "admin"):
+            raise ValueError("Vai trò không hợp lệ.")
+        with self.connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT id, role FROM users WHERE username=?", (username.strip().casefold(),)).fetchone()
+            if not row:
+                raise ValueError("Không tìm thấy tên đăng nhập.")
+            if row["role"] == role:
+                return
+            if row["role"] == "admin" and db.execute("SELECT COUNT(*) FROM users WHERE role='admin'").fetchone()[0] == 1:
+                raise ValueError("Cần giữ ít nhất một tài khoản quản trị.")
+            db.execute("UPDATE users SET role=? WHERE id=?", (role, row["id"]))
+            db.execute("DELETE FROM sessions WHERE user_id=?", (row["id"],))

@@ -1,0 +1,2 @@
+# Preserve the bytes verified against the trained model metadata.
+/configs/final_locked.json -text

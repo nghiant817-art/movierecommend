@@ -1,0 +1,59 @@
+.site-footer {
+  --footer-heading: #172744;
+  --footer-muted: #42536c;
+  --footer-edge: #c8d4e7;
+  border-top: 1px solid var(--footer-edge);
+  background: #edf3fc;
+  color: var(--footer-muted);
+  padding: clamp(1.35rem, 4vw, 2.5rem) clamp(1rem, 4vw, 2rem);
+}
+.watch-mode > .site-footer {
+  --footer-heading: #f1f5ff;
+  --footer-muted: #b3bdd3;
+  --footer-edge: #2b3448;
+  background: #151d2f;
+  color: var(--footer-muted);
+}
+.footer-columns {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  gap: clamp(1.2rem, 4vw, 3rem);
+  max-width: 72rem;
+  margin-inline: auto;
+  font-size: .92rem;
+}
+.footer-brand, .footer-columns h2 { margin-bottom: .45rem; color: var(--footer-heading); font-weight: 800; }
+.footer-brand { font-size: 1.35rem; }
+.footer-columns ul { display: grid; gap: .2rem; }
+.footer-columns :is(a, button) { display: inline-block; padding: .25rem 0; text-align: start; }
+.footer-columns :is(a, button, summary):hover { color: var(--footer-heading); text-decoration: underline; }
+.footer-about summary { cursor: pointer; padding: .25rem 0; }
+.footer-about p { margin: .45rem 0; font-size: .85rem; overflow-wrap: anywhere; }
+.footer-about a { display: inline; padding: 0; text-decoration: underline; }
+#steps { scroll-margin-top: 5rem; }
+@media (max-width: 40rem) {
+  .footer-columns { grid-template-columns: 1fr; }
+}
+
+body:has(.feedback-dialog[open]) { overflow: hidden; }
+.feedback-dialog {
+  width: min(29rem, calc(100% - 2rem));
+  margin: auto;
+  padding: 0;
+  border: 1px solid #bdcbe2;
+  border-radius: 1.1rem;
+  background: #f5f8ff;
+  color: #172744;
+  overflow: hidden;
+}
+.feedback-dialog::backdrop { background: #0b14298c; }
+.report-panel { max-height: calc(100dvh - 3rem); overflow: auto; padding: clamp(.9rem, 4vw, 1.5rem); }
+.report-heading { display: flex; justify-content: space-between; align-items: center; gap: .6rem; margin-bottom: .7rem; }
+.report-heading h2 { font-size: 1.3rem; font-weight: 800; }
+#report-movie { margin-bottom: .7rem; font-weight: 700; overflow-wrap: anywhere; }
+.feedback-form:not([hidden]) { display: grid; gap: .4rem; }
+.feedback-form label { font-size: .86rem; font-weight: 700; }
+.feedback-form :is(input, select, textarea) { width: 100%; padding: .55rem; border: 1px solid #8397b8; border-radius: .55rem; background: #fff; }
+.report-submit { justify-self: start; margin-top: .35rem; padding: .55rem .85rem; border-radius: .6rem; background: #2359b3; color: #fff; font-weight: 700; }
+.report-submit:disabled { opacity: .65; }
+.feedback-status:not(:empty) { margin-top: .6rem; }

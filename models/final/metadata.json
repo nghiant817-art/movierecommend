@@ -1,0 +1,27 @@
+{
+  "fit_split": "train+validation",
+  "fit_rows": 95285,
+  "evaluation_split": "test",
+  "locked_config_sha256": "3c541497c63b8fd9fda5aefc3e91f2164d7434d835d3460a99031aa1e7577fe2",
+  "fit_sha256": "9567c78347e6d45d202cbab17691bb00d0420a27c54d124d79345de38d834ef6",
+  "model_sha256": {
+    "baselines.npz": "502fc3393c359ab702be05d8cbddd522bbd6382eecfedfba6b886f220022e7c8",
+    "item_cf.npz": "398241b7e463c693cfe13ee0766bc475d637474214f5c2a24accc0c55765831a",
+    "mf.npz": "77af62f93229463ca52dc00e53e536dc331abd8bb4e5a62ab8c023b8f06dfdcf"
+  },
+  "refit_completed_at_utc": "2026-11-18T10:24:55.445056+00:00",
+  "fit_seconds": {
+    "baseline_combined": 0.07176379999145865,
+    "Item-CF": 0.7572445000114385,
+    "MF": 7.243349900003523
+  },
+  "tf_numpy_max_abs_error": 4.76837158203125e-07,
+  "save_load_parity": "PASS all models atol=1e-12",
+  "cpu_only": true,
+  "threads_intra_inter": [
+    2,
+    2
+  ],
+  "platform": "Windows-10-10.0.26200-SP0",
+  "tensorflow_version": "2.21.0"
+}

@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: cinematch
+    runtime: python
+    plan: starter
+    region: singapore
+    buildCommand: pip install -r requirements-web.txt && python scripts/prepare_web_deploy.py
+    startCommand: python scripts/run_web.py
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.18"
+      - key: CINEMATCH_ACCOUNTS_DB
+        value: /var/data/accounts.sqlite3
+      - key: CINEMATCH_CATALOG_DB
+        value: /var/data/catalog.sqlite3
+      - key: CINEMATCH_SECURE_COOKIE
+        value: "1"
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"
+      - key: OMP_NUM_THREADS
+        value: "1"
+    disk:
+      name: cinematch-data
+      mountPath: /var/data
+      sizeGB: 1

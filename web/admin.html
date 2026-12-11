@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quản trị thư viện · CineMatch</title>
+  <link rel="stylesheet" href="/static/site.css">
+  <link rel="stylesheet" href="/static/scrollbars.css">
+  <link rel="stylesheet" href="/static/watch.css?v=movie-request">
+</head>
+<body class="admin-body">
+  <main class="admin-shell">
+    <header class="admin-header">
+      <div><a class="watch-admin-link" href="/watch">← CineMatch</a><h1>Quản trị thư viện</h1></div>
+      <nav class="watch-actions" aria-label="Công cụ quản trị">
+        <a class="watch-secondary" href="/?view=sample">Người dùng mẫu</a>
+        <a class="watch-secondary" href="/?view=compare">So sánh mô hình</a>
+      </nav>
+    </header>
+    <section class="admin-panel admin-sync-panel" aria-labelledby="admin-sync-title">
+      <div>
+        <h2 id="admin-sync-title">Đồng bộ phim MovieLens</h2>
+        <p>Tìm poster và nguồn phát trên VSMOV cho các phim chưa liên kết.</p>
+        <form id="admin-sync-form">
+          <label for="admin-sync-limit">Số phim mới cần thêm</label>
+          <div class="admin-sync-input">
+            <input id="admin-sync-limit" type="number" min="1" max="100" step="1" value="40" required disabled>
+            <button id="admin-sync" type="submit" class="watch-primary" disabled>Đồng bộ phim</button>
+          </div>
+        </form>
+      </div>
+      <div class="admin-sync-progress">
+        <div class="admin-sync-meter"><strong>Tiến độ</strong><span id="admin-sync-target">—</span></div>
+        <progress id="admin-sync-progress" value="0" max="1" aria-label="Tiến độ thêm phim mới"></progress>
+        <dl class="admin-sync-counts">
+          <div><dt>Đã kiểm tra</dt><dd id="admin-sync-checked">0</dd></div>
+          <div><dt>Bỏ qua</dt><dd id="admin-sync-skipped">0</dd></div>
+          <div><dt>Không tìm thấy</dt><dd id="admin-sync-unmatched">0</dd></div>
+          <div><dt>Gặp lỗi</dt><dd id="admin-sync-failed">0</dd></div>
+        </dl>
+        <p id="admin-sync-status" role="status">Đang kiểm tra trạng thái…</p>
+        <button id="admin-sync-refresh" type="button" hidden>Kiểm tra lại trạng thái</button>
+      </div>
+    </section>
+    <div class="admin-panels">
+      <section class="admin-panel">
+        <h2>Phim trong thư viện</h2>
+        <p id="admin-stats"></p>
+        <input id="admin-search" type="search" placeholder="Tìm theo tên phim" aria-label="Tìm phim để quản trị">
+        <p id="admin-catalog-status" role="status"></p>
+        <ul id="admin-catalog"></ul>
+        <button id="admin-more" type="button" class="watch-secondary" hidden>Xem thêm phim</button>
+      </section>
+      <section class="admin-panel">
+        <h2>Nhập phim hoặc cập nhật nguồn</h2>
+        <form id="admin-import">
+          <label for="admin-payload">Dữ liệu phim dạng JSON</label>
+          <textarea id="admin-payload" rows="9" required spellcheck="false" placeholder='{"status":true,"movie":{"name":"Tên phim","slug":"ten-phim","type":"single"},"episodes":[]}'></textarea>
+          <label for="admin-movielens">ID MovieLens (tùy chọn)</label>
+          <input id="admin-movielens" type="number" min="1" step="1" placeholder="Ví dụ Fargo có ID 100">
+          <p>Nhập ID để liên kết thủ công. Để trống để giữ liên kết đã chọn thủ công hoặc tự ghép theo tên và năm.</p>
+          <p>Giữ nguyên <code>movie._id</code> hoặc <code>movie.slug</code> khi nhập lại một phim. Chỉ thêm nguồn bạn có quyền sử dụng.</p>
+          <button type="submit" class="watch-secondary">Lưu vào thư viện</button>
+        </form>
+        <p id="admin-import-status" role="status"></p>
+      </section>
+    </div>
+    <div class="admin-panels admin-reports">
+      <section class="admin-panel">
+        <h2>Yêu cầu phim</h2>
+        <p id="admin-request-status" role="status">Đang tải yêu cầu…</p>
+        <ul id="admin-requests-list" class="admin-feedback-list"></ul>
+      </section>
+      <section class="admin-panel">
+        <h2>Báo lỗi phim</h2>
+        <p id="admin-report-status" role="status">Đang tải báo lỗi…</p>
+        <ul id="admin-reports-list" class="admin-feedback-list"></ul>
+      </section>
+    </div>
+  </main>
+  <script src="/static/admin.js?v=movie-request"></script>
+</body>
+</html>
