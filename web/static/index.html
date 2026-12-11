@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="/static/home.css?v=benefit-diagonal" />
 <link rel="stylesheet" href="/static/movie-detail.css" />
 <link rel="stylesheet" href="/static/footer.css?v=login-gate" />
+<link rel="stylesheet" href="/static/movie-chat.css?v=1" />
 <style>
 body { font-family: system-ui, "Segoe UI", sans-serif; background: #e2e8f0; color: #1e293b; }
 body::before { content: ""; position: fixed; inset: 0; z-index: -1;
@@ -426,7 +427,37 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1;
   </div>
 </dialog>
 
-<script src="/static/app.js?v=login-gate"></script>
+<button class="movie-chat-launch" id="movie-chat-launch" type="button" aria-label="Mở trò chuyện chọn phim" aria-haspopup="dialog" aria-controls="movie-chat" aria-expanded="false">
+  <span class="movie-chat-bubble" aria-hidden="true">✦</span>
+</button>
+<dialog class="movie-chat" id="movie-chat" aria-labelledby="movie-chat-title">
+  <header class="movie-chat-header">
+    <div>
+      <h2 id="movie-chat-title">Trợ lý phim CineMatch</h2>
+      <p>Gợi ý theo tâm trạng và gu phim</p>
+    </div>
+    <button type="button" class="movie-chat-close" id="movie-chat-close" aria-label="Đóng trò chuyện"><span aria-hidden="true">×</span></button>
+  </header>
+  <div class="movie-chat-stream">
+    <div id="movie-chat-messages" class="movie-chat-messages" role="log" aria-live="polite" aria-label="Tin nhắn">
+      <p class="movie-chat-message" data-role="assistant">Hôm nay bạn muốn xem gì? Bạn có thể kể tâm trạng, thể loại mình thích hoặc những thể loại muốn tránh.</p>
+    </div>
+    <div id="movie-chat-suggestions" class="movie-chat-suggestions">
+      <button type="button" data-chat-prompt="Gợi ý phim tối nay">Gợi ý phim tối nay</button>
+      <button type="button" data-chat-prompt="Dùng Popularity để gợi ý phim">Dùng Popularity</button>
+      <button type="button" data-chat-prompt="Tôi đã chấm gì?">Tôi đã chấm gì?</button>
+    </div>
+  </div>
+  <p id="movie-chat-status" class="movie-chat-status" role="status"></p>
+  <form id="movie-chat-form" class="movie-chat-form">
+    <input id="movie-chat-input" type="text" required maxlength="800" placeholder="Hỏi về phim…" aria-label="Tin nhắn cho trợ lý phim" autocomplete="off" autofocus>
+    <button type="submit">Gửi</button>
+  </form>
+  <p class="movie-chat-note">Nội dung chat có thể được xử lý qua Groq. Điểm chấm được dùng trong CineMatch.</p>
+</dialog>
+
+<script src="/static/app.js?v=movie-chat"></script>
 <script src="/static/watch.js?v=login-gate"></script>
+<script src="/static/movie-chat.js?v=1"></script>
 </body>
 </html>

@@ -24,6 +24,12 @@ python scripts/manage_web_role.py ten_dang_nhap admin
 
 Đăng xuất rồi đăng nhập lại. Dùng tên đăng nhập của tài khoản vừa tạo trên web.
 
+## Bật chatbot Groq
+
+Trong mục **Environment** của dịch vụ Render, đặt `GROQ_API_KEY` bằng khóa từ Groq Console. Có thể đổi mô hình bằng `GROQ_MODEL`, mặc định là `openai/gpt-oss-20b`. Sau khi redeploy, chatbot sẽ dùng Groq để trò chuyện về phim. Khi Groq vắng mặt hoặc gặp lỗi, chatbot vẫn gợi ý bằng các mô hình CineMatch và bộ lọc thể loại.
+
+- [Groq Console API keys](https://console.groq.com/keys)
+
 - [Hướng dẫn triển khai FastAPI](https://render.com/docs/deploy-fastapi)
 - [Ổ đĩa lưu dữ liệu](https://render.com/docs/disks)
 - [Bảng giá Render](https://render.com/pricing)

@@ -526,9 +526,12 @@ function playLoginChime() {
 }
 
 function openLoginGate(reason) {
-  $("#login-gate-message").textContent = reason === "pick"
-    ? "Đăng nhập để nhận gợi ý phim dành riêng cho bạn."
-    : "Đăng nhập để xem phim và thông tin chi tiết.";
+  const messages = {
+    pick: "Đăng nhập để nhận gợi ý phim dành riêng cho bạn.",
+    chat: "Đăng nhập để trò chuyện về phim và nhận gợi ý theo điểm bạn đã chấm.",
+    movie: "Đăng nhập để xem phim và thông tin chi tiết.",
+  };
+  $("#login-gate-message").textContent = messages[reason];
   if (siteMenu.open) siteMenu.close();
   if (!loginGate.open) {
     loginGate.showModal();

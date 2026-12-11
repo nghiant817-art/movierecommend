@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field
 from src.accounts import Accounts
 from src.catalog_store import DB, ROOT, load_library, match_movielens, refresh_catalog_links, save, set_visibility, title_year
 from src.demo_resources import load_demo
+from src.movie_chat import ChatRequest, groq_plan, local_plan, low_rated_genres, preference_genres, rank_movies, requested_method
 from src.vsmov_sync import fetch_json, items_from
 from src.watch_catalog import catalog_poster, matches, search_key, summary
 
@@ -328,6 +329,62 @@ def recommend(req: Req, cinematch_session: str | None = Cookie(default=None)):
         items = [dict(card(mid, score), fallback=fallback) for mid, score, fallback, _ in top]
     return {"method": method, "note": note, "rated": len(ratings),
             "fallback_count": sum(item.get("fallback", False) for item in items), "items": items}
+
+
+@app.post("/api/movie-chat")
+def movie_chat(req: ChatRequest, cinematch_session: str | None = Cookie(default=None)):
+    _require_user(cinematch_session)
+    message = req.message.strip()
+    if not message:
+        raise HTTPException(400, "Hãy nhập nội dung bạn muốn hỏi.")
+    ratings = {mid: rating for mid, rating in accounts.ratings(cinematch_session).items() if mid in movies.index}
+    local = local_plan(message, req.history, GENRES)
+    ai = groq_plan(message, req.history, GENRES) if local.action != "ratings" else None
+    plan = ai or local
+    result = {"kind": plan.action, "source": "Groq" if ai else "CineMatch", "items": []}
+    if plan.action == "ratings":
+        if not ratings:
+            return {**result, "reply": "Bạn chưa chấm phim nào. Hãy chấm sao trong tab Gợi ý cho tôi để mình hiểu gu của bạn."}
+        highest = sorted(ratings, key=lambda mid: (-ratings[mid], mid))[:4]
+        examples = ", ".join(f"{pretty_title(movies.at[mid, 'title'])} ({ratings[mid]} sao)" for mid in highest)
+        return {**result, "reply": f"Bạn đã chấm {len(ratings)} phim. Một số phim có điểm cao nhất: {examples}."}
+    method = requested_method(message)
+    if plan.action != "recommend" and method == "Auto":
+        return {**result, "reply": plan.reply.strip() or local.reply or "Bạn muốn xem thể loại phim nào?"}
+
+    liked = set(plan.liked) & set(GENRES)
+    excluded = (set(plan.excluded) & set(GENRES)) | preference_genres(message, GENRES)[1]
+    liked -= excluded
+    catalog = catalog_map()
+    candidates = {}
+
+    def genres_for(mid):
+        return set(str(movies.at[mid, "genres"]).split("|"))
+
+    for mid, record in catalog.items():
+        if mid not in movies.index or mid in ratings or not record["episodes"]:
+            continue
+        movie_genres = genres_for(mid)
+        if not movie_genres & excluded and (not liked or liked & movie_genres):
+            candidates[mid] = movie_genres
+    avoid_from_ratings = low_rated_genres(ratings, genres_for) - liked
+    preferred = {mid for mid, genres in candidates.items() if not genres & avoid_from_ratings}
+    allowed = preferred or set(candidates)
+    chosen = plan.method if method == "Auto" else method
+    ids, actual = rank_movies(chosen, ratings, allowed, base, cf, mf)
+    items = []
+    for mid in ids:
+        film = summary(catalog[mid])
+        items.append({field: film[field] for field in ("key", "title", "original_title", "year", "poster")})
+    if not items:
+        reply = "Mình chưa tìm thấy phim có nguồn phát khớp với lựa chọn này. Bạn muốn mở rộng thể loại nào?"
+    else:
+        reply = f"Mình dùng {actual} và lọc theo gu bạn nêu. Đây là {len(items)} phim có nguồn phát mà bạn chưa chấm điểm."
+        if preferred and len(preferred) < len(candidates):
+            reply += " Mình cũng ưu tiên tránh thể loại bạn thường chấm thấp."
+        if chosen not in ("Auto", actual):
+            reply = f"Chưa đủ dữ liệu để dùng {chosen}. " + reply
+    return {**result, "kind": "recommend", "method": actual, "reply": reply, "items": items}
 
 
 @app.get("/api/users")
