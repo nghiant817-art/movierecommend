@@ -14,6 +14,20 @@
   box-shadow: 0 .55rem 1.4rem #102b6162;
 }
 .movie-chat-launch:hover { background: #245cc0; box-shadow: 0 0 0 4px #447ef044, 0 .75rem 1.5rem #102b6162; }
+.movie-chat-indicator {
+  position: absolute;
+  top: .1rem;
+  right: .1rem;
+  width: .85rem;
+  height: .85rem;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #64748b;
+  box-shadow: 0 1px 4px #102b6162;
+  pointer-events: none;
+}
+.movie-chat-launch[data-ai-state="ready"] .movie-chat-indicator { background: #16a34a; }
+.movie-chat-launch[data-ai-state="offline"] .movie-chat-indicator { background: #e11d48; }
 body:has(.movie-chat[open]) { overflow: hidden; }
 .movie-chat-bubble {
   position: relative;

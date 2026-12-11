@@ -5,7 +5,8 @@ import logging
 import os
 import re
 from collections import Counter
-from threading import BoundedSemaphore
+from threading import BoundedSemaphore, Lock
+from time import monotonic
 from typing import Literal
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -19,10 +20,13 @@ from src.watch_catalog import search_key
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 DEFAULT_MODEL = "openai/gpt-oss-20b"
 _GROQ_SLOTS = BoundedSemaphore(3)
+_GROQ_PROBE_LOCK = Lock()
+_GROQ_PROBE_TTL = 180
+_last_groq_check = (float("-inf"), "checking")
 _LOG = logging.getLogger(__name__)
 _QUESTION = "Hôm nay bạn muốn xem phim theo tâm trạng nào? Bạn thích thể loại nào và có thể loại nào muốn tránh?"
 _MOOD_QUESTION = "Mình hiểu. Bạn muốn một phim sâu lắng để đồng cảm hay một phim nhẹ nhàng để đổi tâm trạng?"
-_MOOD = r"buon|co don|hut hang|tam trang kho chiu"
+_MOOD = r"buon|co don|hut hang|tam trang kho chiu|sad|lonely|feeling down"
 _MORE = r"phim khac|them phim|con phim nao|doi danh sach"
 _GENRE_ALIASES = {
     "Action": ("hanh dong",), "Adventure": ("phieu luu",), "Animation": ("hoat hinh",),
@@ -106,9 +110,10 @@ def local_plan(message, history, genres):
     method = requested_method(message)
     different = bool(re.search(rf"\b(?:{_MORE})\b", query))
     mood = bool(re.search(rf"\b(?:{_MOOD})\b", query))
-    in_selection = bool(history and history[-1].role == "assistant" and (
-        history[-1].content in (_QUESTION, _MOOD_QUESTION) or "\nPhim vừa gợi ý: " in history[-1].content
-    ))
+    last_reply = history[-1].content if history and history[-1].role == "assistant" else ""
+    in_selection = bool(
+        last_reply in (_QUESTION, _MOOD_QUESTION) or "\nPhim vừa gợi ý: " in last_reply
+    )
     wants_movies = different or bool(
         re.search(r"\b(?:goi y|chon phim|lua phim|xem gi|muon xem|tim phim|phim nao|de xuat)\b", query)
     )
@@ -135,58 +140,92 @@ def local_plan(message, history, genres):
     if method != "Auto" or different or ((wants_movies or in_selection) and (liked or excluded or unrestricted or "cham diem" in query)):
         return ChatPlan(action="recommend", method=method, liked=sorted(liked - excluded), excluded=sorted(excluded),
                         different=different)
-    if wants_movies or in_selection:
+    if wants_movies or (in_selection and last_reply != _QUESTION):
         reply = _MOOD_QUESTION if re.search(rf"\b(?:{_MOOD})\b", search_key(previous)) else _QUESTION
         return ChatPlan(action="ask", reply=reply)
-    return ChatPlan(action="ask", reply="Bạn đang nghĩ tới phim nào, hay muốn mình chọn một phim theo tâm trạng hôm nay?")
+    return ChatPlan(action="answer", reply="Mình chưa hiểu ý câu này. Bạn có thể nói tên phim đang nghĩ tới hoặc gõ “gợi ý phim” để mình giúp chọn.")
 
 
-def groq_plan(message, history, genres):
+def _groq_completion(messages, max_tokens):
     key = os.environ.get("GROQ_API_KEY", "").strip()
-    if not key or not _GROQ_SLOTS.acquire(blocking=False):
-        return None
+    if not key:
+        return None, "unconfigured"
+    if not _GROQ_SLOTS.acquire(blocking=False):
+        return None, "busy"
     try:
         model = os.environ.get("GROQ_MODEL", "").strip() or DEFAULT_MODEL
-        guide = (
-            "Bạn là trợ lý CineMatch. Nói tiếng Việt tự nhiên, ngắn gọn, không dùng Markdown. "
-            "Trao đổi thoải mái về lựa phim, tâm trạng, nội dung, diễn viên, đánh giá và so sánh phim. "
-            "Theo mạch hội thoại, đặc biệt với câu ngắn như 'tôi buồn cơ mà', 'nhẹ nhàng thôi' hoặc 'còn phim nào'. "
-            "Khi người dùng sửa ý, ưu tiên yêu cầu mới. 'Tôi buồn' có thể là muốn đồng cảm hoặc muốn đổi tâm trạng. "
-            "Nếu hai hướng đều hợp lý, hỏi đúng một câu hữu ích hoặc đề xuất một hướng và nói rõ giả định. "
-            "Tránh hỏi lại thông tin họ đã nêu. Nếu hỏi ý kiến hay kiến thức phim, trả lời trực tiếp bằng action answer. "
-            "Nếu hỏi tóm tắt một phim cụ thể, dùng synopsis và điền title (tên phim, kèm năm nếu có), "
-            "thêm câu tóm tắt không tiết lộ nút thắt trong reply để dùng nếu thư viện thiếu nội dung. Nếu không chắc, hãy nói vậy. "
-            "Dùng ratings khi họ muốn xem các phim mình đã chấm. Điểm tài khoản chỉ được CineMatch xử lý. "
-            "Dùng recommend khi họ cần danh sách phim, kể cả khi nhờ chọn giúp mà không nêu thể loại. "
-            "Với recommend, dùng reply để phản hồi tự nhiên về yêu cầu và nói bạn chọn theo hướng nào. "
-            "CineMatch sẽ thêm các thẻ phim sau khi xếp hạng. Đừng nêu tên phim sắp được gợi ý, số lượng, thuật toán đã chạy "
-            "hay cam kết có nguồn phát trong reply. Khi người dùng muốn phim khác, đặt different=true và giữ sở thích còn hiệu lực. "
-            "Trả một JSON gồm action (ask, answer, recommend, ratings hoặc synopsis), reply, "
-            "method (Auto, Popularity, Item-CF hoặc MF), liked và excluded (mảng thể loại), title (chuỗi), different (boolean). "
-            "Để method là Auto trừ khi người dùng yêu cầu rõ một thuật toán (ví dụ 'popu' là Popularity). "
-            "Nếu chỉ muốn loại trừ thì để liked rỗng. "
-            f"Chỉ dùng thể loại từ danh sách: {', '.join(genres)}."
-        )
         request_body = {
-            "model": model, "response_format": {"type": "json_object"}, "max_completion_tokens": 1200,
-            "messages": [{"role": "system", "content": guide},
-                         *(turn.model_dump() for turn in history), {"role": "user", "content": message}],
+            "model": model, "response_format": {"type": "json_object"}, "max_completion_tokens": max_tokens, "messages": messages,
         }
         if model.startswith("openai/gpt-oss-"):
             request_body["reasoning_effort"] = "low"
+            request_body["reasoning_format"] = "hidden"
         request = Request(GROQ_URL, data=json.dumps(request_body).encode("utf-8"),
                           headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
         with urlopen(request, timeout=12) as response:
             result = json.loads(response.read(128_001))
-        return ChatPlan.model_validate_json(result["choices"][0]["message"]["content"])
+        return ChatPlan.model_validate_json(result["choices"][0]["message"]["content"]), "ready"
     except HTTPError as error:
         _LOG.warning("Groq movie chat unavailable (HTTP %s)", error.code)
-        return None
-    except (KeyError, IndexError, TypeError, ValueError, OSError) as error:
+        reason = {401: "credentials", 403: "permissions", 429: "rate_limit"}.get(error.code, "unavailable")
+        return None, reason
+    except OSError as error:
         _LOG.warning("Groq movie chat unavailable (%s)", type(error).__name__)
-        return None
+        return None, "unavailable"
+    except (KeyError, IndexError, TypeError, ValueError) as error:
+        _LOG.warning("Groq movie chat returned an invalid response (%s)", type(error).__name__)
+        return None, "invalid_response"
     finally:
         _GROQ_SLOTS.release()
+
+
+def groq_plan(message, history, genres):
+    guide = (
+        "Bạn là trợ lý CineMatch. Trả lời tự nhiên, ngắn gọn, không dùng Markdown. "
+        "Dùng tiếng Việt mặc định và đổi ngôn ngữ nếu người dùng muốn. Hiểu cả câu ngắn, viết tắt, tiếng Anh "
+        "và cách gõ phiên âm nếu bạn nhận ra. Có thể chào hỏi hoặc đáp lại cảm xúc rồi nối sang việc chọn phim. "
+        "Trao đổi thoải mái về lựa phim, tâm trạng, nội dung, diễn viên, đánh giá và so sánh phim. "
+        "Theo mạch hội thoại, đặc biệt với câu ngắn như 'tôi buồn cơ mà', 'nhẹ nhàng thôi' hoặc 'còn phim nào'. "
+        "Khi người dùng sửa ý, ưu tiên yêu cầu mới. 'Tôi buồn' có thể là muốn đồng cảm hoặc muốn đổi tâm trạng. "
+        "Nếu hai hướng đều hợp lý, hỏi đúng một câu hữu ích hoặc đề xuất một hướng và nói rõ giả định. "
+        "Tránh hỏi lại thông tin họ đã nêu. Nếu hỏi ý kiến hay kiến thức phim, trả lời trực tiếp bằng action answer. "
+        "Nếu hỏi tóm tắt một phim cụ thể, dùng synopsis và điền title (tên phim, kèm năm nếu có), "
+        "thêm câu tóm tắt không tiết lộ nút thắt trong reply để dùng nếu thư viện thiếu nội dung. Nếu không chắc, hãy nói vậy. "
+        "Dùng ratings khi họ muốn xem các phim mình đã chấm. Điểm tài khoản chỉ được CineMatch xử lý. "
+        "Dùng recommend khi họ cần danh sách phim, kể cả khi nhờ chọn giúp mà không nêu thể loại. "
+        "Với recommend, dùng reply để phản hồi tự nhiên về yêu cầu và nói bạn chọn theo hướng nào. "
+        "CineMatch sẽ thêm các thẻ phim sau khi xếp hạng. Đừng nêu tên phim sắp được gợi ý, số lượng, thuật toán đã chạy "
+        "hay cam kết có nguồn phát trong reply. Khi người dùng muốn phim khác, đặt different=true và giữ sở thích còn hiệu lực. "
+        "Trả một JSON gồm action (ask, answer, recommend, ratings hoặc synopsis), reply, "
+        "method (Auto, Popularity, Item-CF hoặc MF), liked và excluded (mảng thể loại), title (chuỗi), different (boolean). "
+        "Để method là Auto trừ khi người dùng yêu cầu rõ một thuật toán (ví dụ 'popu' là Popularity). "
+        "Nếu chỉ muốn loại trừ thì để liked rỗng. "
+        f"Chỉ dùng thể loại từ danh sách: {', '.join(genres)}."
+    )
+    messages = [{"role": "system", "content": guide}, *(turn.model_dump() for turn in history),
+                {"role": "user", "content": message}]
+    result, status = _groq_completion(messages, max_tokens=1200)
+    global _last_groq_check
+    _last_groq_check = (monotonic(), status)
+    return result, status
+
+
+def groq_health():
+    global _last_groq_check
+    checked_at, state = _last_groq_check
+    if monotonic() - checked_at < _GROQ_PROBE_TTL or not _GROQ_PROBE_LOCK.acquire(blocking=False):
+        return state
+    try:
+        checked_at, state = _last_groq_check
+        if monotonic() - checked_at < _GROQ_PROBE_TTL:
+            return state
+        messages = [{"role": "user", "content": 'Health check. Return only this JSON: {"action":"answer","reply":"OK"}'}]
+        _, status = _groq_completion(messages, max_tokens=256)
+        if _last_groq_check[0] == checked_at:
+            _last_groq_check = (monotonic(), status)
+        return _last_groq_check[1]
+    finally:
+        _GROQ_PROBE_LOCK.release()
 
 
 def _personal_order(method, model, ratings, allowed):

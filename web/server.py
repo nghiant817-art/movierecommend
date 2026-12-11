@@ -23,7 +23,7 @@ from src.accounts import Accounts
 from src.catalog_store import DB, ROOT, load_library, match_movielens, refresh_catalog_links, save, set_visibility, title_year
 from src.demo_resources import load_demo
 from src.movie_chat import (
-    ChatRequest, groq_plan, local_plan, low_rated_genres, rank_movies,
+    ChatRequest, groq_health, groq_plan, local_plan, low_rated_genres, rank_movies,
 )
 from src.vsmov_sync import fetch_json, items_from
 from src.watch_catalog import catalog_poster, matches, search_key, summary
@@ -377,6 +377,13 @@ def chat_synopsis(title, ai_reply=""):
             "reply": f"{label}\n{reply}", "items": [film]}
 
 
+@app.get("/api/movie-chat/status")
+def movie_chat_status(response: Response, cinematch_session: str | None = Cookie(default=None)):
+    _require_user(cinematch_session)
+    response.headers["Cache-Control"] = "no-store"
+    return {"groq_status": groq_health()}
+
+
 @app.post("/api/movie-chat")
 def movie_chat(req: ChatRequest, cinematch_session: str | None = Cookie(default=None)):
     _require_user(cinematch_session)
@@ -384,12 +391,11 @@ def movie_chat(req: ChatRequest, cinematch_session: str | None = Cookie(default=
     if not message:
         raise HTTPException(400, "Hãy nhập nội dung bạn muốn hỏi.")
     local = local_plan(message, req.history, GENRES)
-    ai = None if local.action == "ratings" else groq_plan(message, req.history, GENRES)
+    ai, groq_status = (None, None) if local.action == "ratings" else groq_plan(message, req.history, GENRES)
     plan = ai or local
     if plan.action == "synopsis":
-        return chat_synopsis(plan.title or local.title, plan.reply.strip() if ai else "")
-    result = {"kind": plan.action, "source": "Groq" if ai else "CineMatch", "items": [],
-              "fallback": not ai and local.action != "ratings"}
+        return {**chat_synopsis(plan.title or local.title, plan.reply.strip() if ai else ""), "groq_status": groq_status}
+    result = {"kind": plan.action, "source": "Groq" if ai else "CineMatch", "items": [], "groq_status": groq_status}
     if plan.action not in ("ratings", "recommend"):
         return {**result, "reply": plan.reply.strip() or local.reply or "Bạn muốn xem thể loại phim nào?"}
     ratings = {mid: rating for mid, rating in accounts.ratings(cinematch_session).items() if mid in movies.index}

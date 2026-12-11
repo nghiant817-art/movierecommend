@@ -8,6 +8,43 @@ const chatStream = $(".movie-chat-stream");
 const chatSend = chatForm.querySelector("button");
 const chatHistory = [];
 const recentChatMovies = [];
+const groqStatusLabels = {
+  checking: "Đang kiểm tra Groq",
+  ready: "Đang dùng Groq",
+  unconfigured: "Dự phòng · Groq chưa được cấu hình",
+  credentials: "Dự phòng · Groq từ chối khóa API",
+  permissions: "Dự phòng · Groq từ chối quyền truy cập",
+  rate_limit: "Dự phòng · Groq đã chạm giới hạn sử dụng",
+  busy: "Dự phòng · Trợ lý đang bận",
+  unavailable: "Dự phòng · Groq tạm thời không phản hồi",
+  invalid_response: "Dự phòng · CineMatch chưa đọc được phản hồi Groq",
+};
+let aiStatusVersion = 0;
+let aiStatusPending = false;
+
+function updateAIIndicator(status) {
+  aiStatusVersion++;
+  chatLauncher.dataset.aiState = status === "ready" ? "ready" : status === "checking" ? "checking" : "offline";
+  const label = groqStatusLabels[status];
+  chatLauncher.title = label;
+  chatLauncher.setAttribute("aria-label", `Mở trò chuyện chọn phim. ${label}`);
+}
+
+async function refreshAIIndicator() {
+  if (!state.user || document.hidden || aiStatusPending || chatSend.disabled) return;
+  const version = aiStatusVersion;
+  aiStatusPending = true;
+  try {
+    const status = await api("/api/movie-chat/status");
+    if (version !== aiStatusVersion) return;
+    updateAIIndicator(status.groq_status);
+    if (status.groq_status === "checking") setTimeout(refreshAIIndicator, 1500);
+  } catch (error) {
+    if (error.status !== 401 && version === aiStatusVersion) updateAIIndicator("unavailable");
+  } finally {
+    aiStatusPending = false;
+  }
+}
 
 function appendChatMessage(role, content) {
   const message = document.createElement("p");
@@ -72,7 +109,11 @@ async function sendChatMessage(value) {
     if (recentChatMovies.length > 25) recentChatMovies.splice(0, recentChatMovies.length - 25);
     const status = [];
     if (response.grounded) status.push("Thông tin từ thư viện CineMatch");
-    if (response.fallback) status.push("Chế độ dự phòng của CineMatch");
+    if (response.groq_status) {
+      updateAIIndicator(response.groq_status);
+      status.push(groqStatusLabels[response.groq_status]);
+    }
+    else if (response.source === "Groq") status.push(groqStatusLabels.ready);
     if (response.method && response.items.length) status.push(response.method);
     chatStatus.textContent = status.join(" · ");
   } catch (error) {
@@ -93,6 +134,7 @@ chatLauncher.onclick = async () => {
   if (!(await requireSignedIn("chat")) || chatDialog.open) return;
   chatDialog.showModal();
   chatLauncher.setAttribute("aria-expanded", "true");
+  refreshAIIndicator();
 };
 $("#movie-chat-close").onclick = () => chatDialog.close();
 chatDialog.addEventListener("close", () => { chatLauncher.setAttribute("aria-expanded", "false"); });
@@ -103,3 +145,6 @@ chatForm.onsubmit = (event) => {
 for (const button of document.querySelectorAll("[data-chat-prompt]")) {
   button.onclick = () => sendChatMessage(button.dataset.chatPrompt);
 }
+initialSession.then(refreshAIIndicator);
+document.addEventListener("visibilitychange", refreshAIIndicator);
+setInterval(refreshAIIndicator, 180_000);
