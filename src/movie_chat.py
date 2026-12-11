@@ -160,8 +160,11 @@ def _groq_completion(messages, max_tokens):
         if model.startswith("openai/gpt-oss-"):
             request_body["reasoning_effort"] = "low"
             request_body["reasoning_format"] = "hidden"
-        request = Request(GROQ_URL, data=json.dumps(request_body).encode("utf-8"),
-                          headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+        request = Request(
+            GROQ_URL, data=json.dumps(request_body).encode("utf-8"),
+            headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json",
+                     "User-Agent": "CineMatch/1.0"},
+        )
         with urlopen(request, timeout=12) as response:
             result = json.loads(response.read(128_001))
         return ChatPlan.model_validate_json(result["choices"][0]["message"]["content"]), "ready"
