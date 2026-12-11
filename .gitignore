@@ -7,6 +7,7 @@ __pycache__/
 data/accounts.sqlite3
 data/raw/*
 data/processed/*
+results/**/*_private.csv
 models/*
 !data/raw/.gitkeep
 !data/processed/.gitkeep

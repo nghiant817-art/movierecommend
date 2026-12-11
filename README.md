@@ -1,4 +1,8 @@
-# Hệ thống gợi ý phim — bộ khởi động
+# CineMatch · Hệ thống gợi ý phim
+
+**Bản demo chính** là CineMatch Web (FastAPI) tại `http://127.0.0.1:8000`. Bản này có gợi ý theo rating, hồ sơ MovieLens mẫu, bảng so sánh mô hình và tài khoản local. Xem [hướng dẫn cài và chạy web](HUONG_DAN_MO_WEB.md) và [kiểm thử web](docs/WEB_ACCEPTANCE.md). Poster, trailer và nguồn phát bên ngoài là phần bổ sung.
+
+**Bản Streamlit** tại `http://localhost:8501` phục vụ đối chiếu kết quả và xuất CSV. Các ghi chú Phase 0–6 bên dưới nói về bản này.
 
 **Nghiệm thu UI:** đã kiểm tra trực tiếp các luồng chính trên máy hiện tại, gồm đổi model/K/thể loại, chấm/cập nhật/xóa rating phiên, tải CSV gợi ý và xem các trang. Chi tiết: [UI_ACCEPTANCE.md](docs/UI_ACCEPTANCE.md). Các ghi chú chưa kiểm tra trình duyệt ở bản ghi cũ bên dưới đã được cập nhật bởi biên bản này; responsive và cài sạch vẫn cần kiểm tra.
 

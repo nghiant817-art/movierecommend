@@ -2,11 +2,13 @@
 
 Ngày bắt đầu: 08/12/2026. Đọc cùng ANTIGRAVITY_HANDOFF.md.
 
+Trạng thái ngày 10/12/2026: FastAPI là demo chính. Xem [hướng dẫn hiện tại](HUONG_DAN_MO_WEB.md) và [kiểm thử web](docs/WEB_ACCEPTANCE.md). Phần dưới ghi lại kế hoạch thiết kế và bàn giao ban đầu.
+
 ## Mục tiêu
 Web thật (HTML/Tailwind tĩnh + FastAPI) thay giao diện Streamlit, theo phong cách file mẫu index.html của người dùng
 (nền xám xanh #E2E8F0, xanh #3B82F6, Space Grotesk, thẻ trắng bo rounded-3xl, huy hiệu pill, tiêu đề gradient).
 Chỉ cần đủ yêu cầu đề: Popularity, Item-CF, MF (TFRS, suy luận NumPy), RMSE/P@K/R@K; người không biết code dùng được.
-KHÔNG: tài khoản/đăng nhập, không huấn luyện lại, không chỉnh mô hình theo test, không sửa data/models.
+Web dùng artifact đã huấn luyện. Bản hiện tại hỗ trợ đăng nhập local và Google khi được cấu hình.
 
 ## Luồng người dùng (do AI tự quyết)
 1. Trang chủ: hero + nút "Bắt đầu".
@@ -19,7 +21,7 @@ KHÔNG: tài khoản/đăng nhập, không huấn luyện lại, không chỉnh 
 ## Kiến trúc
 - web/server.py: FastAPI, dùng src.demo_resources.load_demo, src.catalog_store; phục vụ web/static.
 - web/static/index.html (+ app.js): giao diện.
-- Chạy: `.\.venv\Scripts\python.exe -m uvicorn web.server:app --port 8000` (cần `pip install fastapi uvicorn`).
+- Chạy: `.\.venv\Scripts\python.exe -m uvicorn web.server:app --port 8000` sau khi cài `requirements-web.txt`.
 - Triển khai online: xem phần "Deploy" cuối file (chưa làm nếu chưa ghi hoàn tất).
 
 ## Trạng thái (tick khi xong)
