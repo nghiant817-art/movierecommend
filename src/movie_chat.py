@@ -23,7 +23,8 @@ _QUESTION = "Hôm nay bạn muốn xem phim theo tâm trạng nào? Bạn thích
 _GENRE_ALIASES = {
     "Action": ("hanh dong",), "Adventure": ("phieu luu",), "Animation": ("hoat hinh",),
     "Children's": ("thieu nhi", "tre em"), "Comedy": ("hai", "hai huoc", "hai kich"),
-    "Crime": ("hinh su", "toi pham"), "Documentary": ("tai lieu",), "Drama": ("chinh kich", "tam ly"),
+    "Crime": ("hinh su", "toi pham"), "Documentary": ("tai lieu",),
+    "Drama": ("chinh kich", "tam ly", "tam trang", "sau lang", "phim buon"),
     "Fantasy": ("ky ao",), "Film-Noir": ("film noir",), "Horror": ("kinh di", "ma"),
     "Musical": ("nhac kich", "phim nhac"), "Mystery": ("bi an", "trinh tham"),
     "Romance": ("lang man", "tinh cam"), "Sci-Fi": ("vien tuong", "khoa hoc vien tuong", "sci fi"),
@@ -74,6 +75,19 @@ def preference_genres(text, genres):
     return liked - excluded, excluded
 
 
+def synopsis_title(message):
+    query = search_key(message).strip(" .!?")
+    patterns = (
+        r"(?:(?:hay|cho minh|cho toi)\s+)?(?:noi dung(?: tom tat)?|tom tat(?: noi dung)?) phim(?:\s*[:\-]?\s+(.+))?",
+        r"phim (.+) (?:noi ve gi|co noi dung gi)",
+    )
+    for pattern in patterns:
+        match = re.fullmatch(pattern, query)
+        if match:
+            return match.group(1) or ""
+    return None
+
+
 def local_plan(message, history, genres):
     query = search_key(message)
     if re.search(r"\b(?:toi|minh) da cham (?:gi|nhung phim nao|bao nhieu)|\blich su cham diem\b|\bxem diem (?:cua toi|toi da cham)\b", query):
@@ -94,7 +108,7 @@ def local_plan(message, history, genres):
     unrestricted = bool(re.search(r"\b(?:bat ky|gi cung duoc|the nao cung duoc|khong ken|duoc het)\b", query))
     if (wants_movies or in_selection) and not liked:
         for words, suggestions in (
-            (r"thu gian|vui|met|buon|nhe nhang", {"Comedy", "Animation"}),
+            (r"thu gian|nhe nhang|hai huoc|vui ve", {"Comedy", "Animation"}),
             (r"romantic|lang man|chua lanh", {"Romance", "Drama"}),
             (r"kich tinh|cang thang|hoi hop", {"Thriller", "Action"}),
         ):
@@ -102,6 +116,8 @@ def local_plan(message, history, genres):
                 liked |= suggestions & set(genres)
     if method != "Auto" or ((wants_movies or in_selection) and (liked or excluded or unrestricted or "cham diem" in query)):
         return ChatPlan(action="recommend", method=method, liked=sorted(liked - excluded), excluded=sorted(excluded))
+    if (wants_movies or in_selection) and re.search(r"\bbuon\b", query):
+        return ChatPlan(action="ask", reply="Bạn muốn xem phim sâu lắng để đồng cảm hay phim nhẹ nhàng để đổi tâm trạng?")
     if wants_movies or in_selection:
         return ChatPlan(action="ask", reply=_QUESTION)
     return ChatPlan(action="answer", reply="Bạn có thể nhờ mình chọn phim theo gu, dùng Popularity, Item-CF hoặc MF, hay hỏi “Tôi đã chấm gì?”.")

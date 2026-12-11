@@ -1,6 +1,7 @@
 """CineMatch web API: dung lai cac mo hinh da huan luyen (khong huan luyen lai)."""
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
+from html import unescape
 import json
 import logging
 import os
@@ -21,7 +22,9 @@ from pydantic import BaseModel, Field
 from src.accounts import Accounts
 from src.catalog_store import DB, ROOT, load_library, match_movielens, refresh_catalog_links, save, set_visibility, title_year
 from src.demo_resources import load_demo
-from src.movie_chat import ChatRequest, groq_plan, local_plan, low_rated_genres, preference_genres, rank_movies, requested_method
+from src.movie_chat import (
+    ChatRequest, groq_plan, local_plan, low_rated_genres, preference_genres, rank_movies, requested_method, synopsis_title,
+)
 from src.vsmov_sync import fetch_json, items_from
 from src.watch_catalog import catalog_poster, matches, search_key, summary
 
@@ -331,15 +334,59 @@ def recommend(req: Req, cinematch_session: str | None = Cookie(default=None)):
             "fallback_count": sum(item.get("fallback", False) for item in items), "items": items}
 
 
+def chat_film_card(record):
+    film = summary(record)
+    return {field: film[field] for field in ("key", "title", "original_title", "year", "poster")}
+
+
+def chat_synopsis(title):
+    result = {"kind": "synopsis", "source": "CineMatch", "items": []}
+    if not title:
+        return {**result, "reply": "Bạn muốn mình tóm tắt phim nào?"}
+
+    def title_key(value):
+        return " ".join(re.findall(r"[^\W_]+", search_key(value)))
+
+    query = title_key(title)
+    found = []
+    for record in catalog_snapshot()[0].values():
+        if record["hidden"]:
+            continue
+        movie = record["movie"]
+        for name in (movie["name"], movie.get("origin_name")):
+            key = title_key(name)
+            if key and query in (key, f"{key} {movie.get('year', '')}"):
+                found.append(record)
+                break
+    if not found:
+        return {**result, "reply": "Mình chưa tìm thấy phim này trong thư viện. Bạn thử nhập tên tiếng Việt hoặc tên gốc nhé."}
+    if len(found) > 1:
+        return {**result, "reply": "Có nhiều phim trùng tên. Bạn cho mình thêm năm phát hành nhé."}
+
+    record = found[0]
+    film = chat_film_card(record)
+    raw = record["movie"].get("content") or ""
+    content = " ".join(unescape(re.sub(r"<[^>]+>", " ", raw)).split())
+    if len(content) > 600:
+        content = content[:600].rsplit(" ", 1)[0] + "…"
+    label = f"{film['title']} ({film['year']})" if film["year"] else film["title"]
+    return {**result, "reply": f"{label}\n{content or 'Thư viện chưa có tóm tắt cho phim này.'}", "items": [film]}
+
+
 @app.post("/api/movie-chat")
 def movie_chat(req: ChatRequest, cinematch_session: str | None = Cookie(default=None)):
     _require_user(cinematch_session)
     message = req.message.strip()
     if not message:
         raise HTTPException(400, "Hãy nhập nội dung bạn muốn hỏi.")
+    title = synopsis_title(message)
+    if title is not None:
+        return chat_synopsis(title)
     ratings = {mid: rating for mid, rating in accounts.ratings(cinematch_session).items() if mid in movies.index}
     local = local_plan(message, req.history, GENRES)
-    ai = groq_plan(message, req.history, GENRES) if local.action != "ratings" else None
+    current_liked, current_excluded = preference_genres(message, GENRES)
+    use_local = local.action == "ratings" or (local.action == "recommend" and bool(current_liked or current_excluded))
+    ai = None if use_local else groq_plan(message, req.history, GENRES)
     plan = ai or local
     result = {"kind": plan.action, "source": "Groq" if ai else "CineMatch", "items": []}
     if plan.action == "ratings":
@@ -353,7 +400,7 @@ def movie_chat(req: ChatRequest, cinematch_session: str | None = Cookie(default=
         return {**result, "reply": plan.reply.strip() or local.reply or "Bạn muốn xem thể loại phim nào?"}
 
     liked = set(plan.liked) & set(GENRES)
-    excluded = (set(plan.excluded) & set(GENRES)) | preference_genres(message, GENRES)[1]
+    excluded = (set(plan.excluded) & set(GENRES)) | current_excluded
     liked -= excluded
     catalog = catalog_map()
     candidates = {}
@@ -372,10 +419,7 @@ def movie_chat(req: ChatRequest, cinematch_session: str | None = Cookie(default=
     allowed = preferred or set(candidates)
     chosen = plan.method if method == "Auto" else method
     ids, actual = rank_movies(chosen, ratings, allowed, base, cf, mf)
-    items = []
-    for mid in ids:
-        film = summary(catalog[mid])
-        items.append({field: film[field] for field in ("key", "title", "original_title", "year", "poster")})
+    items = [chat_film_card(catalog[mid]) for mid in ids]
     if not items:
         reply = "Mình chưa tìm thấy phim có nguồn phát khớp với lựa chọn này. Bạn muốn mở rộng thể loại nào?"
     else:

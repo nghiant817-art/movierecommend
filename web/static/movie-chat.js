@@ -65,7 +65,9 @@ async function sendChatMessage(value) {
       chatHistory.push({ role: "assistant", content: response.reply });
     }
     if (chatHistory.length > 10) chatHistory.splice(0, chatHistory.length - 10);
-    chatStatus.textContent = response.source === "Groq" ? "" : "Trả lời từ CineMatch";
+    chatStatus.textContent = response.kind === "synopsis" && response.items.length
+      ? "Thông tin từ thư viện CineMatch"
+      : response.source === "Groq" ? "" : "Trả lời từ CineMatch";
   } catch (error) {
     entry.remove();
     if (!chatInput.value) chatInput.value = message;
