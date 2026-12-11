@@ -292,7 +292,8 @@ def genre_boost_map(ratings):
 
 
 @app.post("/api/recommend")
-def recommend(req: Req):
+def recommend(req: Req, cinematch_session: str | None = Cookie(default=None)):
+    _require_user(cinematch_session)
     if not 1 <= req.k <= 30:
         raise HTTPException(400, "k phải từ 1 đến 30")
     if any(not 1 <= r <= 5 for r in req.ratings.values()):
@@ -405,7 +406,8 @@ def public_record(key):
 
 
 @app.get("/api/library/{key}")
-def library_detail(key: str):
+def library_detail(key: str, cinematch_session: str | None = Cookie(default=None)):
+    _require_user(cinematch_session)
     record = public_record(key)
     movie = record["movie"]
     return {
@@ -813,7 +815,8 @@ def enrich_status():
 
 
 @app.get("/api/movie/{movie_id}")
-def movie_detail(movie_id: int):
+def movie_detail(movie_id: int, cinematch_session: str | None = Cookie(default=None)):
+    _require_user(cinematch_session)
     if movie_id not in movies.index:
         raise HTTPException(404, "Không tìm thấy phim")
     item = card(movie_id)

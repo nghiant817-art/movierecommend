@@ -316,6 +316,7 @@ function loadWatch(force = false) {
 }
 
 async function openLibraryMovie(key, resume, playNow = false) {
+  if (!(await requireSignedIn("movie"))) return;
   const request = beginMovieDetail();
   try {
     const movie = await api("/api/library/" + encodeURIComponent(key));
@@ -335,7 +336,7 @@ async function openLibraryMovie(key, resume, playNow = false) {
     });
     if (movie.servers.length) bindEpisodes(movie, resume, request, playNow);
   } catch (error) {
-    if (request === detailRequest) renderMovieMessage("Không mở được phim", error.message);
+    if (request === detailRequest && !handleSignInError(error, "movie")) renderMovieMessage("Không mở được phim", error.message);
   }
 }
 

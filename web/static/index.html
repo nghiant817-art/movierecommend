@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="/static/watch.css?v=pick-grid" />
 <link rel="stylesheet" href="/static/home.css?v=benefit-diagonal" />
 <link rel="stylesheet" href="/static/movie-detail.css" />
-<link rel="stylesheet" href="/static/footer.css?v=movie-request" />
+<link rel="stylesheet" href="/static/footer.css?v=login-gate" />
 <style>
 body { font-family: system-ui, "Segoe UI", sans-serif; background: #e2e8f0; color: #1e293b; }
 body::before { content: ""; position: fixed; inset: 0; z-index: -1;
@@ -413,7 +413,20 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1;
   </div>
 </dialog>
 
-<script src="/static/app.js?v=movie-request"></script>
-<script src="/static/watch.js?v=poster-filter"></script>
+<dialog id="login-gate" class="feedback-dialog" aria-labelledby="login-gate-title" aria-describedby="login-gate-message">
+  <div class="report-panel login-gate-panel">
+    <button type="button" class="site-menu-button login-gate-close" id="login-gate-close" aria-label="Đóng thông báo"><span aria-hidden="true">×</span></button>
+    <span class="login-gate-icon" aria-hidden="true">!</span>
+    <h2 id="login-gate-title">Bạn chưa đăng nhập</h2>
+    <p id="login-gate-message"></p>
+    <div class="login-gate-actions">
+      <a class="login-gate-primary" href="/login" autofocus>Đăng nhập</a>
+      <a class="login-gate-register" href="/register">Chưa có tài khoản? <strong>Đăng ký tài khoản miễn phí</strong></a>
+    </div>
+  </div>
+</dialog>
+
+<script src="/static/app.js?v=login-gate"></script>
+<script src="/static/watch.js?v=login-gate"></script>
 </body>
 </html>

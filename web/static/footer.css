@@ -57,3 +57,30 @@ body:has(.feedback-dialog[open]) { overflow: hidden; }
 .report-submit { justify-self: start; margin-top: .35rem; padding: .55rem .85rem; border-radius: .6rem; background: #2359b3; color: #fff; font-weight: 700; }
 .report-submit:disabled { opacity: .65; }
 .feedback-status:not(:empty) { margin-top: .6rem; }
+
+.login-gate-panel { position: relative; padding-top: 1.6rem; text-align: center; }
+.login-gate-close { position: absolute; top: .6rem; right: .6rem; }
+.login-gate-icon {
+  display: grid; place-items: center; width: 2.75rem; height: 2.75rem; margin: 0 auto .75rem;
+  border-radius: 50%; background: #e0ebff; color: #2359b3; font-size: 1.4rem; font-weight: 850;
+}
+#login-gate-title { font-size: clamp(1.25rem, 5vw, 1.55rem); font-weight: 850; }
+#login-gate-message { margin-top: .35rem; color: #495b77; font-size: .92rem; }
+.login-gate-actions { display: grid; gap: .55rem; margin-top: 1rem; }
+.login-gate-actions a {
+  display: block; padding: .65rem .6rem; border: 1px solid transparent; border-radius: .7rem;
+  font-size: .9rem; transition: background-color .18s, border-color .18s, box-shadow .18s;
+}
+.login-gate-primary { background: #2359b3; color: #fff; font-weight: 750; }
+.login-gate-primary:hover { background: #17468e; box-shadow: 0 .3rem .85rem #2359b34d; }
+.login-gate-actions .login-gate-register { border-color: #bdcbe2; color: #234b8f; }
+.login-gate-register:hover { background: #e0ebff; border-color: #6990cd; box-shadow: 0 .2rem .6rem #2359b324; }
+.login-gate-actions a:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  #login-gate[open] { animation: login-gate-shake .3s ease-out; }
+  @keyframes login-gate-shake {
+    25% { transform: translateX(-5px); }
+    50% { transform: translateX(4px); }
+    75% { transform: translateX(-2px); }
+  }
+}

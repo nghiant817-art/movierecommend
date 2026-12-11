@@ -9,14 +9,21 @@ async function api(path, opts) {
   if (!r.ok) {
     let msg = "Có lỗi xảy ra, vui lòng thử lại.";
     try { msg = (await r.json()).detail || msg; } catch (e) {}
-    throw new Error(msg);
+    throw Object.assign(new Error(msg), { status: r.status });
   }
   return r.json();
 }
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : "");
 
-function show(tab) {
+let sessionPending = true;
+const initialSession = api("/api/auth/me").then((me) => {
+  state.user = me.user;
+  return me;
+}).catch(() => null).finally(() => { sessionPending = false; });
+
+async function show(tab) {
+  if (tab === "pick" && !(await requireSignedIn("pick"))) return false;
   if (adminTabs.has(tab) && state.user?.role !== "admin") tab = "home";
   if (siteMenu.open) siteMenu.close();
   document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + tab));
@@ -34,6 +41,7 @@ function show(tab) {
   if (tab === "pick" || tab === "saved") refreshWatchPersonal();
   if (tab === "compare") loadCompare();
   if (tab === "sample") loadSampleUsers();
+  return true;
 }
 
 function posterBox(m) {
@@ -146,6 +154,7 @@ pickLayout.onclick = () => {
 };
 
 async function loadMovies(reset) {
+  if (!state.user) return;
   const filters = new URLSearchParams({ q: $("#q").value, genre: $("#genre").value, with_poster: $("#with-poster").checked });
   if (filters.toString() !== movieQuery) reset = true;
   if (!reset && movieRequest) return;
@@ -188,7 +197,7 @@ async function loadMovies(reset) {
 
 let recsRequest;
 async function getRecs(scroll = true) {
-  if (state.savingRatings) return;
+  if (state.savingRatings || !(await requireSignedIn("pick"))) return;
   const box = $("#recs-box"); box.classList.remove("hidden");
   $("#recs-note").textContent = "";
   $("#recs").replaceChildren();
@@ -208,7 +217,9 @@ async function getRecs(scroll = true) {
     $("#recs-status").textContent = d.items.length ? "" : "Không còn phim phù hợp với bộ lọc.";
     if (scroll) box.scrollIntoView({ behavior: "smooth" });
   } catch (e) {
-    if (!request.signal.aborted) $("#recs-status").textContent = `Không tải được gợi ý. ${e.message}`;
+    if (!request.signal.aborted && !handleSignInError(e, "pick")) {
+      $("#recs-status").textContent = `Không tải được gợi ý. ${e.message}`;
+    }
   } finally {
     if (recsRequest === request) recsRequest = null;
   }
@@ -414,6 +425,7 @@ function setMovieSource(screen, url, title) {
 }
 
 async function openMovie(id, playNow = false) {
+  if (!(await requireSignedIn("movie"))) return;
   const request = beginMovieDetail();
   try {
     const m = await api("/api/movie/" + id);
@@ -453,7 +465,7 @@ async function openMovie(id, playNow = false) {
       if (playNow) $("#play").click();
     }
   } catch (e) {
-    if (request === detailRequest) renderMovieMessage("Không mở được phim", e.message);
+    if (request === detailRequest && !handleSignInError(e, "movie")) renderMovieMessage("Không mở được phim", e.message);
   }
 }
 function closeModal() {
@@ -483,6 +495,65 @@ function openReport(title = "", reference = {}) {
   reportDialog.showModal();
   if (state.user) reportForm.elements.category.focus();
 }
+
+const loginGate = $("#login-gate");
+let loginAudio;
+
+function playLoginChime() {
+  try {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return;
+    loginAudio ??= new Audio();
+    loginAudio.resume().then(() => {
+      if (!loginGate.open || loginAudio.state !== "running") return;
+      const start = loginAudio.currentTime;
+      [520, 410].forEach((frequency, index) => {
+        const at = start + index * .11;
+        const tone = loginAudio.createOscillator();
+        const volume = loginAudio.createGain();
+        tone.frequency.value = frequency;
+        volume.gain.setValueAtTime(0, at);
+        volume.gain.linearRampToValueAtTime(.045, at + .015);
+        volume.gain.exponentialRampToValueAtTime(.001, at + .11);
+        tone.connect(volume).connect(loginAudio.destination);
+        tone.start(at);
+        tone.stop(at + .12);
+      });
+    }).catch(() => {});
+  } catch {
+    // A blocked audio context should not prevent the sign-in prompt.
+  }
+}
+
+function openLoginGate(reason) {
+  $("#login-gate-message").textContent = reason === "pick"
+    ? "Đăng nhập để nhận gợi ý phim dành riêng cho bạn."
+    : "Đăng nhập để xem phim và thông tin chi tiết.";
+  if (siteMenu.open) siteMenu.close();
+  if (!loginGate.open) {
+    loginGate.showModal();
+    playLoginChime();
+  }
+}
+
+async function requireSignedIn(reason) {
+  if (sessionPending) await initialSession;
+  if (state.user) return true;
+  openLoginGate(reason);
+  return false;
+}
+
+function handleSignInError(error, reason) {
+  if (error.status !== 401) return false;
+  state.user = null;
+  renderAuthBar();
+  if (reason === "movie") closeModal();
+  if (reason === "pick" && $("#view-pick").classList.contains("active")) show("home");
+  openLoginGate(reason);
+  return true;
+}
+
+$("#login-gate-close").onclick = () => loginGate.close();
 
 $("#footer-report").onclick = () => openReport();
 $("#report-close").onclick = () => reportDialog.close();
@@ -676,13 +747,13 @@ function renderHomeStats(info) {
 
 async function init() {
   observeHomeCards();
-  $("#home-step-start").onclick = () => {
-    show("pick");
-    $("#pick-title").focus({ preventScroll: true });
+  $("#home-step-start").onclick = async () => {
+    if (await show("pick")) $("#pick-title").focus({ preventScroll: true });
   };
   try {
-    const [info, me, cfg] = await Promise.all([api("/api/info"), api("/api/auth/me"), api("/api/auth/config")]);
-    state.info = info; state.user = me.user; state.authConfig = cfg;
+    const [info, me, cfg] = await Promise.all([api("/api/info"), initialSession, api("/api/auth/config")]);
+    if (!me) throw new Error("Không kiểm tra được trạng thái đăng nhập.");
+    state.info = info; state.authConfig = cfg;
     if (me.ratings) state.ratings = Object.fromEntries(Object.entries(me.ratings).map(([k, v]) => [+k, v]));
     renderAuthBar();
     $("#genre").insertAdjacentHTML("beforeend", state.info.genres.map((g) => `<option>${esc(g)}</option>`).join(""));
