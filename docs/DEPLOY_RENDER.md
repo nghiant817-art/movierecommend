@@ -24,6 +24,25 @@ python scripts/manage_web_role.py ten_dang_nhap admin
 
 Đăng xuất rồi đăng nhập lại. Dùng tên đăng nhập của tài khoản vừa tạo trên web.
 
+## Giữ tài khoản trên Render Free
+
+Tạo một cơ sở dữ liệu PostgreSQL, ví dụ trên [Neon Free](https://neon.com/docs/introduction/plans).
+Trong Neon, chọn **Connect** và sao chép chuỗi kết nối của cơ sở dữ liệu. Trong dịch vụ CineMatch
+trên Render, đặt biến môi trường bí mật `CINEMATCH_DATABASE_URL` bằng chuỗi kết nối đó, rồi
+deploy nhánh chứa bản hỗ trợ PostgreSQL. CineMatch tự tạo các bảng khi khởi động. Khi biến này được
+đặt, tài khoản, quyền quản trị, phiên đăng nhập, đánh giá, phim đã lưu, lịch sử xem, báo lỗi và yêu cầu phim
+được lưu ở PostgreSQL. Thư viện phim tiếp tục dùng `CINEMATCH_CATALOG_DB`.
+
+Nếu có bản sao SQLite cũ, chạy lệnh sau với cùng `CINEMATCH_DATABASE_URL` trước khi có người đăng ký
+trên cơ sở dữ liệu mới.
+
+```bash
+python scripts/migrate_web_accounts.py /path/to/accounts.sqlite3
+```
+
+Người dùng đăng nhập lại bằng mật khẩu cũ sau khi chuyển dữ liệu. Nếu Render đã xoá tệp SQLite và
+không có bản sao, tài khoản trong tệp đó cần được tạo lại.
+
 ## Bật chatbot Groq
 
 Trong mục **Environment** của dịch vụ Render, đặt `GROQ_API_KEY` bằng khóa từ Groq Console. Có thể đổi mô hình bằng `GROQ_MODEL`, mặc định là `openai/gpt-oss-20b`. Sau khi redeploy, chatbot sẽ dùng Groq để trò chuyện về phim. Khi Groq vắng mặt hoặc gặp lỗi, chatbot vẫn gợi ý bằng các mô hình CineMatch và bộ lọc thể loại.

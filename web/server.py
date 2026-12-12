@@ -31,7 +31,7 @@ from src.watch_catalog import catalog_poster, matches, search_key, summary
 STATIC = Path(__file__).resolve().parent / "static"
 COOKIE_NAME = "cinematch_session"
 SECURE_COOKIE = os.environ.get("CINEMATCH_SECURE_COOKIE") == "1"
-accounts = Accounts(os.environ["CINEMATCH_ACCOUNTS_DB"]) if "CINEMATCH_ACCOUNTS_DB" in os.environ else Accounts()
+accounts = Accounts.from_environment()
 CATALOG_DB = Path(os.environ.get("CINEMATCH_CATALOG_DB", DB))
 _ENRICH_TRIED = set()
 _ENRICH_LOCK = threading.Lock()
